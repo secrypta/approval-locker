@@ -1,0 +1,12 @@
+# approval.locker address-mode scan targets — copy to approval-locker/scan-targets.tsv
+# One row per real on-chain approval to audit. TAB-separated; '#' lines ignored.
+# kind   = erc20 | nft | permit2
+# block  = fork block to pin (use a recent block for a "now" audit)
+# token  = ERC-20 token / NFT collection / (permit2) the ERC-20 the Permit2 allowance is on
+# owner  = the account that granted the approval (the holder being audited)
+# spender= the spender / operator the approval names
+# (optional per-row columns are read from env in the workflow; keep this file secret-free)
+#
+# kind	block	token	owner	spender
+# erc20	21000000	0xYourToken	0xYourTreasury	0xSomeSpender
+# nft	21000000	0xYourCollection	0xYourVault	0xSomeOperator

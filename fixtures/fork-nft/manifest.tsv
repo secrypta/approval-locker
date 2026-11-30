@@ -1,0 +1,6 @@
+# A3 fork-real track (RPC-gated, MAINNET_FORK_URL). Run via `make replay` (CHAIN=mainnet).
+# Real deployed BAYC bytecode at a pinned block; holder = owner of token #0 at that block
+# (read from chain, never hard-coded). Phish simulated on the fork; generic operator probe.
+# layer	id	kind	subject_contract	test_contract	provenance	split	evidence	chain
+fork-nft	fork-bayc-setapprovalforall-phished-vuln	vuln	mainnet:0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D@21000000	NftApprovalForkReplayTest	fixtures/fork-nft/PROVENANCE.md	holdout	fork-real	mainnet
+fork-nft	fork-bayc-safe	safe	mainnet:0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D@21000000	NftApprovalForkReplayTest	fixtures/fork-nft/PROVENANCE.md	holdout	fork-real	mainnet

@@ -1,0 +1,79 @@
+# approval-locker — self-hosted offline gate on every push / PR.
+#
+# Runs THIS repo's own labeled corpus through the two-sided gate in the pinned Foundry Docker
+# image with a pinned, sha256-verified solc, and fails the build on any unexpected verdict
+# (an undocumented false positive, a crashed probe, a manifest/test disagreement). It is the
+# repo dogfooding the same gate the examples/ci template ships to downstream users.
+#
+# Offline only: forge runs --offline --use <solc> with --network none and a --cpus cap, and no
+# compiler is downloaded at test time. The fork-real rows (fixtures/fork*/) need an RPC endpoint
+# and are NOT part of this job — they run via `make replay` where an endpoint is configured.
+
+name: gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Foundry image pinned by content digest (a moving tag such as :stable is not reproducible).
+  PROBIX_IMAGE: ghcr.io/foundry-rs/foundry@sha256:043752653d5be351c71709091b3db97c4421c907eb40ea294195e7f532aadf46
+  # Official solc release + its sha256 from binaries.soliditylang.org/linux-amd64/list.json.
+  # approvals uses evm_version = "cancun" (needs solc >= 0.8.24) and via_ir (canonical Permit2).
+  SOLC_FILE: solc-linux-amd64-v0.8.33+commit.64118f21
+  SOLC_SHA256: 1274e5c4621ae478090c5a1f48466fd3c5f658ed9e14b15a0b213dc806215468
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch the pinned forge-std (same version the Makefile pins)
+        run: make forge-std
+
+      - name: Fetch pinned solc and verify sha256
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/solc" "https://binaries.soliditylang.org/linux-amd64/$SOLC_FILE"
+          echo "$SOLC_SHA256  $RUNNER_TEMP/solc" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/solc"
+          echo "PROBIX_SOLC=$RUNNER_TEMP/solc" >> "$GITHUB_ENV"
+
+      # The gate re-verifies solc (ELF + sha256) before anything compiles, then runs
+      #   forge test --offline --use <solc>  in the pinned image, --network none, --cpus capped.
+      # Default fixture discovery covers every fixtures/<layer>/manifest.tsv EXCEPT fixtures/fork*/
+      # (those are replay-only). Exit 0 = corpus as labeled; 1 = an unexpected verdict / failing
+      # test; 2 = environment error.
+      - name: Offline gate (coverage taxonomy, zero-FP)
+        run: |
+          bash gate/run-gate.sh --docker \
+            --image "$PROBIX_IMAGE" \
+            --cpus 2 --mem 6g \
+            --json approval-locker-report.json
+
+      - name: Job summary
+        if: always()
+        run: |
+          if [ -f approval-locker-report.json ]; then
+            {
+              echo "### approval-locker gate"
+              jq -r '"pass: \(.result.pass)  (exit \(.result.exit_code))"' approval-locker-report.json
+              echo
+              echo "| subject | verdict | outcome |"
+              echo "|---|---|---|"
+              jq -r '.subjects[] | "| \(.id) | \(.verdict // "none") | \(.outcome) |"' approval-locker-report.json
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload JSON report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: approval-locker-report
+          path: approval-locker-report.json
+          if-no-files-found: warn

@@ -1,0 +1,83 @@
+name: approval-locker
+description: Behavioural test of your token / spender / NFT-approval flow against the approval-locker battery (Foundry, pinned toolchain).
+author: secrypta
+branding:
+  icon: lock
+  color: blue
+
+inputs:
+  manifest:
+    description: >-
+      Manifest(s) listing your subjects (one row per test id, kind=safe), relative to `root`;
+      several files separated by spaces or commas.
+      `auto` = discover fixtures/*/manifest.tsv (how this repository tests itself).
+    default: approval-locker/manifest.tsv
+  root:
+    description: Foundry project root (contains foundry.toml, lib/forge-std and the approval-locker library).
+    default: "."
+  lib:
+    description: Path of the installed approval-locker library, relative to `root`. Must be the same release as this action.
+    default: lib/approval-locker
+  cpus:
+    description: Docker CPU cap for the test container.
+    default: "2"
+  mem:
+    description: Docker memory cap for the test container (e.g. 4g).
+    default: 4g
+  fork-url:
+    description: >-
+      Optional mainnet archive RPC URL - pass it from a secret only (secrets.MAINNET_FORK_URL).
+      Empty = offline gate only. When set, the fork-replay subjects under `fork-manifest` are
+      replayed as well.
+    default: ""
+  fork-manifest:
+    description: Manifest of the fork-replay subjects (used only when fork-url is set), relative to `root`.
+    default: approval-locker/scan-targets.tsv
+  report:
+    description: true = upload the JSON report(s) as the `approval-locker-report` build artifact.
+    default: "true"
+
+outputs:
+  vulnerable:
+    description: Number of subjects a probe drained (VULNERABLE).
+    value: ${{ steps.gate.outputs.vulnerable }}
+  not-safe:
+    description: Number of subjects that are not SAFE (VULNERABLE, ERROR or no verdict).
+    value: ${{ steps.gate.outputs.not-safe }}
+  report-file:
+    description: Path of the offline gate's JSON report.
+    value: ${{ steps.gate.outputs.report-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check runner platform
+      shell: bash
+      run: |
+        if [ "${{ runner.os }}" != "Linux" ] || [ "${{ runner.arch }}" != "X64" ]; then
+          echo "::error title=approval-locker::approval-locker runs on Linux x64 runners with Docker only (got ${{ runner.os }} ${{ runner.arch }}); use runs-on: ubuntu-latest"
+          exit 2
+        fi
+
+    - name: approval-locker gate
+      id: gate
+      shell: bash
+      env:
+        INPUT_MANIFEST: ${{ inputs.manifest }}
+        INPUT_ROOT: ${{ inputs.root }}
+        INPUT_LIB: ${{ inputs.lib }}
+        INPUT_CPUS: ${{ inputs.cpus }}
+        INPUT_MEM: ${{ inputs.mem }}
+        INPUT_FORK_MANIFEST: ${{ inputs.fork-manifest }}
+        MAINNET_FORK_URL: ${{ inputs.fork-url }}
+      run: bash "$GITHUB_ACTION_PATH/action/run.sh"
+
+    - name: Upload JSON report
+      if: ${{ always() && inputs.report == 'true' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      with:
+        name: approval-locker-report
+        path: |
+          ${{ runner.temp }}/approval-locker-report.json
+          ${{ runner.temp }}/approval-locker-replay-report.json
+        if-no-files-found: ignore
