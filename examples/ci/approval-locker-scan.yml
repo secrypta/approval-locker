@@ -1,0 +1,65 @@
+# approval.locker ADDRESS-MODE scan for YOUR repository (copy to .github/workflows/approval-locker-scan.yml).
+#
+# Audits REAL on-chain approval exposures: for each row in approval-locker/scan-targets.tsv it points
+# the battery at a (token, owner, spender) on a forked block and reports the verdict + triage class +
+# incident context + value-at-risk. Use it to watch your treasury / integration's standing approvals.
+#
+# Needs an archive RPC endpoint (your own node or a provider), supplied as a repo SECRET. Nothing is
+# sent anywhere: the fork runs locally in the pinned Foundry image; no telemetry, no backend.
+# (Built on the probix engine.)
+#
+# Exit policy is yours: this template SURFACES findings to the job summary and fails the job only if a
+# scanned approval is both drainable (VULNERABLE) and triaged known-malicious. Tighten/loosen to taste
+# (e.g. also fail on unknown-exposure for a treasury you expect to hold no standing approvals).
+
+name: approval-locker-scan
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"   # weekly audit; adjust as you like
+
+permissions:
+  contents: read
+
+env:
+  PROBIX_IMAGE: ghcr.io/foundry-rs/foundry@sha256:043752653d5be351c71709091b3db97c4421c907eb40ea294195e7f532aadf46
+  SOLC_FILE: solc-linux-amd64-v0.8.33+commit.64118f21
+  SOLC_SHA256: 1274e5c4621ae478090c5a1f48466fd3c5f658ed9e14b15a0b213dc806215468
+
+jobs:
+  approval-locker-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Fetch pinned solc and verify sha256
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/solc" "https://binaries.soliditylang.org/linux-amd64/$SOLC_FILE"
+          echo "$SOLC_SHA256  $RUNNER_TEMP/solc" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/solc"
+          echo "PROBIX_SOLC=$RUNNER_TEMP/solc" >> "$GITHUB_ENV"
+
+      - name: Scan each target
+        env:
+          # Your archive RPC endpoint, stored as a repo/environment secret (never in the repo).
+          MAINNET_FORK_URL: ${{ secrets.MAINNET_FORK_URL }}
+        run: |
+          fail=0
+          echo "### approval.locker address-mode scan" >> "$GITHUB_STEP_SUMMARY"
+          echo "| kind | owner | spender | verdict | triage |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          grep -vE '^\s*#|^\s*$' approval-locker/scan-targets.tsv | while IFS=$'\t' read -r kind block token owner spender; do
+            out=$(PROBIX_SCAN_KIND="$kind" PROBIX_SCAN_CHAIN=mainnet PROBIX_SCAN_BLOCK="$block" \
+                  PROBIX_SCAN_TOKEN="$token" PROBIX_SCAN_OWNER="$owner" PROBIX_SCAN_SPENDER="$spender" \
+                  bash lib/approval-locker/gate/scan.sh --cpus 2 2>&1 || true)
+            verdict=$(echo "$out" | grep -oE 'PROBIX_VERDICT [^ ]+ [A-Z]+' | awk '{print $3}' | head -1)
+            triage=$(echo "$out" | grep -oE 'PROBIX_TRIAGE address-mode [^ ]+ [a-z-]+' | awk '{print $4}' | head -1)
+            echo "| $kind | $owner | $spender | ${verdict:-none} | ${triage:-none} |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$verdict" = "VULNERABLE" ] && [ "$triage" = "known-malicious" ]; then fail=1; fi
+          done
+          exit $fail

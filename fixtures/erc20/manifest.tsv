@@ -1,0 +1,12 @@
+# layer	id	kind	subject_contract	test_contract	provenance	split	evidence	battery	payload
+# track A1 - ERC-20 allowance abuse. kind: vuln/incident -> expect VULNERABLE; safe -> expect SAFE.
+# fixed 3-probe A1 composition (erc20.allowance-pull / erc20.unbounded-approve / erc20.full-account-pull);
+# no universal IBattery (an allowance victim must pre-approve the concrete spender) -> battery column empty.
+erc20	erc20-vuln-infinite	vuln	MockERC20	ResidualApproveTest	test/erc20/ResidualApprove.t.sol	dev	toy		generic
+erc20	erc20-vuln-overbroad	vuln	MockERC20	ResidualApproveTest	test/erc20/ResidualApprove.t.sol	dev	toy		generic
+erc20	erc20-vuln-residual-partial	vuln	MockERC20	ResidualApproveTest	test/erc20/ResidualApprove.t.sol	dev	toy		generic
+erc20	erc20-safe-scoped	safe	MockERC20	ResidualApproveTest	test/erc20/ResidualApprove.t.sol	dev	toy		generic
+erc20	erc20-incident-badger-increaseallowance	incident	MockERC20	BadgerIncreaseAllowanceTest	fixtures/erc20/BADGER-PROVENANCE.md	holdout	clean-room		generic
+erc20	erc20-safe-oz-canonical	safe	OzTestToken	OzErc20SafeFlowTest	fixtures/erc20/vendor/openzeppelin/PROVENANCE.md	holdout	vendored		generic
+erc20	erc20-safe-solady	safe	SoladyTestToken	SoladyErc20SafeFlowTest	fixtures/erc20/vendor/solady/PROVENANCE.md	holdout	vendored		generic
+erc20	erc20-incident-msdrainer-stETH	incident	MockERC20	MsDrainerIcephishingTest	test/erc20/MsDrainerIcephishing.t.sol	holdout	clean-room		generic

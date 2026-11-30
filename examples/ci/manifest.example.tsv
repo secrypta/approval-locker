@@ -1,0 +1,5 @@
+# layer	id	kind	subject_contract	test_contract	provenance
+# Copy into your repo and keep one row per subject a battery runs on.
+# kind=safe: you expect every probe to stay silent. Any VULNERABLE or ERROR verdict fails CI.
+# Columns are TAB-separated and matched by name; see gate/README.md.
+erc20	my-token-spender	safe	src/MySpender.sol	test/MySpender.approvals.t.sol	our ERC-20 spender integration, allowance consumed only as authorized

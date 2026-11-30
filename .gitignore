@@ -1,0 +1,10 @@
+out/
+cache/
+lib/
+broadcast/
+*.log
+.env
+
+# python bytecode (tooling)
+__pycache__/
+*.pyc

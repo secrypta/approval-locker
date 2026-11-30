@@ -1,0 +1,24 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+libs = ["lib"]
+# approval.locker exercises ordinary ERC-20 / permit / NFT-approval abuse, so a plain modern EVM
+# (cancun) is enough.
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+# Canonical Uniswap Permit2 (vendored as a track-A2 safe reference) only compiles through the IR
+# pipeline: a stack-too-deep in SignatureTransfer.permitTransferFrom's witness overload. Uniswap
+# ships Permit2 with via_ir too. IR is semantically equivalent (verdicts unchanged), so it is set
+# repo-wide rather than per-profile (the gate runs one `forge test` over every track).
+via_ir = true
+# Fork/replay only: cap the RPC request rate to stay under a free provider's compute-units-per-second
+# limit (avoids 429 and conserves the monthly quota). No effect on the offline gate (no forking there).
+compute_units_per_second = 250
+# Toolchain pinning: forge must NEVER download a compiler (svm). The gate passes the
+# verified official solc 0.8.33 ELF via `--use` (see gate/README.md "Toolchain pinning").
+auto_detect_solc = false
+offline = true
+# ./out (read-only): gate --battery-override loads an override battery from its JSON artifact
+fs_permissions = [{ access = "read", path = "./fixtures" }, { access = "read", path = "./out" }]

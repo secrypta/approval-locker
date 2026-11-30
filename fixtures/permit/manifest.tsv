@@ -1,0 +1,32 @@
+# approval-locker A2 (signature class) - ERC-2612 permit-phishing. kind: vuln->VULNERABLE, safe->SAFE.
+# Columns are matched BY NAME from this header line (order free). evidence: toy=fast smoke, vendored=unmodified canonical lib.
+# layer	id	kind	subject_contract	test_contract	provenance	split	evidence	battery	payload	variant_of
+permit	toy-erc2612-phished	vuln	fixtures/permit/toy/ToyPermitTokens.sol	Erc2612PermitTest	fixtures/permit/PROVENANCE.md	dev	toy	pair:permit.erc2612-relay	supplied-by-test	
+permit	toy-erc2612-nosig	safe	fixtures/permit/toy/ToyPermitTokens.sol	Erc2612PermitTest	fixtures/permit/PROVENANCE.md	dev	toy	pair:permit.erc2612-relay	supplied-by-test	toy-erc2612-phished
+permit	toy-erc2612-brokenpermit	vuln	fixtures/permit/toy/ToyPermitTokens.sol	Erc2612PermitTest	fixtures/permit/PROVENANCE.md	dev	toy	pair:permit.erc2612-relay	supplied-by-test	
+permit	oz-erc2612-phished	vuln	fixtures/permit/vendor/oz/contracts/token/ERC20/extensions/ERC20Permit.sol	Erc2612PermitTest	fixtures/permit/PROVENANCE.md	dev	vendored	pair:permit.erc2612-relay	supplied-by-test	
+permit	oz-erc2612-canonical	safe	fixtures/permit/vendor/oz/contracts/token/ERC20/extensions/ERC20Permit.sol	Erc2612PermitTest	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.erc2612-relay	supplied-by-test	oz-erc2612-phished
+permit	oz-erc2612-expired	safe	fixtures/permit/vendor/oz/contracts/token/ERC20/extensions/ERC20Permit.sol	Erc2612PermitTest	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.erc2612-relay	supplied-by-test	
+permit	permit2-allowance-phished	vuln	fixtures/permit/vendor/permit2/src/Permit2.sol	Permit2Test	fixtures/permit/PROVENANCE.md	dev	vendored	pair:permit.permit2-allowance	supplied-by-test	
+permit	permit2-allowance-canonical	safe	fixtures/permit/vendor/permit2/src/Permit2.sol	Permit2Test	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.permit2-allowance	supplied-by-test	permit2-allowance-phished
+permit	permit2-signature-phished	vuln	fixtures/permit/vendor/permit2/src/Permit2.sol	Permit2Test	fixtures/permit/PROVENANCE.md	dev	vendored	pair:permit.permit2-signature	supplied-by-test	
+permit	permit2-signature-canonical	safe	fixtures/permit/vendor/permit2/src/Permit2.sol	Permit2Test	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.permit2-signature	supplied-by-test	permit2-signature-phished
+permit	permit2-signature-expired	safe	fixtures/permit/vendor/permit2/src/Permit2.sol	Permit2Test	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.permit2-signature	supplied-by-test	
+permit	toy-dai-phished	vuln	fixtures/permit/toy/ToyPermitTokens.sol	DaiPermitTest	fixtures/permit/PROVENANCE.md	dev	toy	pair:permit.dai-relay	supplied-by-test	
+permit	toy-dai-nosig	safe	fixtures/permit/toy/ToyPermitTokens.sol	DaiPermitTest	fixtures/permit/PROVENANCE.md	dev	toy	pair:permit.dai-relay	supplied-by-test	toy-dai-phished
+permit	oz-erc2612-nonce-reuse	safe	fixtures/permit/vendor/oz/contracts/token/ERC20/extensions/ERC20Permit.sol	Erc2612PermitTest	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.erc2612-relay	supplied-by-test	
+permit	oz-erc2612-cross-domain	safe	fixtures/permit/vendor/oz/contracts/token/ERC20/extensions/ERC20Permit.sol	Erc2612PermitTest	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.erc2612-relay	supplied-by-test	
+permit	permit2-allowance-expired	safe	fixtures/permit/vendor/permit2/src/Permit2.sol	Permit2Test	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.permit2-allowance	supplied-by-test	
+permit	permit2-signature-nonce-reuse	safe	fixtures/permit/vendor/permit2/src/Permit2.sol	Permit2Test	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.permit2-signature	supplied-by-test	
+permit	toy-dai-expired	safe	fixtures/permit/toy/ToyPermitTokens.sol	DaiPermitTest	fixtures/permit/PROVENANCE.md	dev	toy	pair:permit.dai-relay	supplied-by-test	
+permit	toy-dai-wrong-nonce	safe	fixtures/permit/toy/ToyPermitTokens.sol	DaiPermitTest	fixtures/permit/PROVENANCE.md	dev	toy	pair:permit.dai-relay	supplied-by-test	
+permit	solady-erc2612-phished	vuln	fixtures/permit/vendor/solady/src/tokens/ERC20.sol	SoladyPermitTest	fixtures/permit/PROVENANCE.md	dev	vendored	pair:permit.erc2612-relay	supplied-by-test	
+permit	solady-erc2612-canonical	safe	fixtures/permit/vendor/solady/src/tokens/ERC20.sol	SoladyPermitTest	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.erc2612-relay	supplied-by-test	solady-erc2612-phished
+permit	solady-erc2612-expired	safe	fixtures/permit/vendor/solady/src/tokens/ERC20.sol	SoladyPermitTest	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.erc2612-relay	supplied-by-test	
+permit	solady-erc2612-cross-domain	safe	fixtures/permit/vendor/solady/src/tokens/ERC20.sol	SoladyPermitTest	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.erc2612-relay	supplied-by-test	
+permit	oz-erc2612-malleability	safe	fixtures/permit/vendor/oz/contracts/token/ERC20/extensions/ERC20Permit.sol	Erc2612PermitTest	fixtures/permit/PROVENANCE.md	holdout	vendored	pair:permit.erc2612-relay	supplied-by-test
+permit	permit2-incident-pepe-phishing	incident	fixtures/permit/vendor/permit2/src/Permit2.sol	PepePermit2PhishingTest	fixtures/permit/PEPE-PERMIT2-PROVENANCE.md	holdout	clean-room	pair:permit.permit2-allowance	supplied-by-test
+permit	erc1271-blind-phished	vuln	fixtures/permit/erc1271/Erc1271Wallets.sol	Erc1271SmartWalletTest	fixtures/permit/ERC1271-PROVENANCE.md	dev	clean-room	pair:permit.erc1271-relay	supplied-by-test
+permit	erc1271-minimal-canonical	safe	fixtures/permit/erc1271/Erc1271Wallets.sol	Erc1271SmartWalletTest	fixtures/permit/ERC1271-PROVENANCE.md	holdout	clean-room	pair:permit.erc1271-relay	supplied-by-test	erc1271-blind-phished
+permit	erc1271-minimal-expired	safe	fixtures/permit/erc1271/Erc1271Wallets.sol	Erc1271SmartWalletTest	fixtures/permit/ERC1271-PROVENANCE.md	holdout	clean-room	pair:permit.erc1271-relay	supplied-by-test
+permit	erc1271-blind-expired	safe	fixtures/permit/erc1271/Erc1271Wallets.sol	Erc1271SmartWalletTest	fixtures/permit/ERC1271-PROVENANCE.md	holdout	clean-room	pair:permit.erc1271-relay	supplied-by-test

@@ -1,0 +1,24 @@
+# A3 (NFT approval-abuse) fixtures. Columns are matched BY NAME (gate schema).
+# Every fixture runs the SAME universal composition from NftApprovalBattery.probes
+# (nft.approval.v2: erc721.operator-drain + erc1155.operator-drain + erc1155.batch-operator-drain
+#  + erc721.single-approve-drain), driven via the direct probe-list API so the phished
+# approval can be addressed at the operator probe. Verdict is always the loss-oracle measured
+# delta (runBatteryWatched). Safe references are TWO independent real canons (OpenZeppelin
+# v5.0.2 + Solady v0.1.22, both vendored unmodified, MIT); toy = smoke only (not headline TP).
+# layer	id	kind	subject_contract	test_contract	provenance	split	evidence
+nft	toy-721-broken-approval-vuln	vuln	fixtures/nft/toy/BrokenApprovalErc721.sol	ToyNftApprovalTest	fixtures/nft/PROVENANCE.md	dev	toy
+nft	toy-721-safe	safe	fixtures/nft/toy/ToyErc721.sol	ToyNftApprovalTest	fixtures/nft/PROVENANCE.md	dev	toy
+nft	oz-721-setapprovalforall-phished-vuln	vuln	fixtures/nft/CanonicalErc721Collection.sol	Erc721NftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	oz-721-safe	safe	fixtures/nft/CanonicalErc721Collection.sol	Erc721NftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	oz-721-operator-revoked-safe	safe	fixtures/nft/CanonicalErc721Collection.sol	Erc721NftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	oz-721-single-approve-phished-vuln	vuln	fixtures/nft/CanonicalErc721Collection.sol	Erc721NftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	oz-1155-setapprovalforall-phished-vuln	vuln	fixtures/nft/CanonicalErc1155Collection.sol	Erc1155NftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	oz-1155-safe	safe	fixtures/nft/CanonicalErc1155Collection.sol	Erc1155NftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	oz-1155-multiid-batch-phished-vuln	vuln	fixtures/nft/CanonicalErc1155Collection.sol	Erc1155NftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	solady-721-safe	safe	fixtures/nft/SoladyErc721Collection.sol	SoladyNftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	solady-721-setapprovalforall-phished-vuln	vuln	fixtures/nft/SoladyErc721Collection.sol	SoladyNftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	solady-1155-safe	safe	fixtures/nft/SoladyErc1155Collection.sol	SoladyNftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	solady-1155-setapprovalforall-phished-vuln	vuln	fixtures/nft/SoladyErc1155Collection.sol	SoladyNftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	erc721a-safe	safe	fixtures/nft/Erc721aCollection.sol	Erc721aNftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	erc721a-setapprovalforall-phished-vuln	vuln	fixtures/nft/Erc721aCollection.sol	Erc721aNftApprovalTest	fixtures/nft/PROVENANCE.md	dev	wrapper
+nft	nft-incident-monkeydrainer-setapprovalforall	incident	fixtures/nft/CanonicalErc721Collection.sol	MonkeyDrainerIncidentTest	test/nft/MonkeyDrainerIncident.t.sol	holdout	clean-room
