@@ -1,6 +1,9 @@
 # approval.locker
 
 [![gate](https://github.com/secrypta/approval-locker/actions/workflows/gate.yml/badge.svg)](https://github.com/secrypta/approval-locker/actions/workflows/gate.yml)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-approval--locker-2ea44f?logo=github)](https://github.com/marketplace/actions/approval-locker)
+[![release](https://img.shields.io/github/v/release/secrypta/approval-locker)](https://github.com/secrypta/approval-locker/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **A dynamic approval-abuse test-kit for wallets and dApp flows — bring your own target.** Built on
 the **probix** execution engine.
