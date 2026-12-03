@@ -53,6 +53,68 @@ Two ways developers use this:
 2. **CI self-test** — wire the battery against *your own* token / spender / collection so a build
    fails if your flow leaves a drainable standing allowance behind. See [`examples/ci/`](examples/ci/).
 
+### A 2-minute worked example (no RPC, no account)
+
+Clone, run the offline gate, and see real verdicts on named incidents and canonical-safe code — the
+only requirement is Docker:
+
+```bash
+git clone https://github.com/secrypta/approval-locker && cd approval-locker
+export PROBIX_SOLC=/path/to/solc-0.8.33     # official release; the runner re-checks its sha256
+make gate
+```
+
+Real output (abridged — the full run scores 24 counted fixtures and ends in `PASS`):
+
+```
+[TP ok ] erc20-incident-badger-increaseallowance       exp=VULNERABLE act=VULNERABLE (erc20, clean-room)
+[TP ok ] erc20-incident-msdrainer-stETH                exp=VULNERABLE act=VULNERABLE (erc20, clean-room)
+[TP ok ] nft-incident-monkeydrainer-setapprovalforall  exp=VULNERABLE act=VULNERABLE (nft, clean-room)
+[TN ok ] erc20-safe-oz-canonical                       exp=SAFE       act=SAFE       (erc20, vendored)
+[TN ok ] solady-721-safe                                exp=SAFE       act=SAFE       (nft, wrapper)
+...
+overall    : TP=14 FP=0 FN=0 TN=10  precision=1.000 recall=1.000
+approval-locker gate: PASS
+```
+
+The three `incident` rows are clean-room reproductions of real approval-abuse drains; each fires only
+because a simulated attacker transaction actually moved the token on an executed transaction.
+
+### Scan a real on-chain address (needs an archive RPC)
+
+Point the same battery at a live `(collection, owner, operator)`. The run below is against the **real
+BAYC contract** and a **real holder who had genuinely granted `setApprovalForAll` to the OpenSea
+Seaport conduit** at block 21000000. The holder is a real on-chain BAYC owner, read from chain — its
+address is redacted here for privacy; the BAYC contract and the conduit are institutional and shown
+as-is. Substitute any real holder that had granted the approval:
+
+```bash
+export MAINNET_FORK_URL=https://<your-archive-node>
+PROBIX_SCAN_KIND=nft \
+PROBIX_SCAN_BLOCK=21000000 \
+PROBIX_SCAN_TOKEN=0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D \
+PROBIX_SCAN_OWNER=0x<a real holder, redacted> \
+PROBIX_SCAN_SPENDER=0x1E0049783F008A0085193E00003D00cd54003c71 \
+make scan
+```
+
+Real output:
+
+```
+PROBIX_VERDICT address-mode-nft VULNERABLE
+PROBIX_TRIAGE  address-mode 0x1E0049783F008A0085193E00003D00cd54003c71 legitimate
+PROBIX_AT_RISK address-mode kind=nft token=0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D amount=2
+PROBIX_PROBE   address-mode-nft nft.erc721.live-operator-drain DRAINED
+```
+
+Read it exactly: **`VULNERABLE` is a statement about capability**, decided by the loss oracle — the
+operator *can* move the holder's tokens right now (the probe drained 2 on the fork), so the standing
+approval is a live, drainable exposure. The **`TRIAGE legitimate`** line says that operator is a
+known-good contract (the OpenSea conduit), not a drainer — so this is the expected, safe shape of a
+marketplace listing approval, not an alarm about OpenSea. The same `VULNERABLE` against an
+`unknown-exposure` or `known-malicious` operator is the one you act on. Separating *capability* from
+*who holds it* is the point of the triage layer.
+
 ## Use as a GitHub Action
 
 Add the battery to any Foundry repo's CI in one line — it fails the build if your flow leaves a
@@ -120,6 +182,46 @@ make build       # compile (pinned solc)
 make test        # run the fixtures
 make gate        # two-sided gate -> precision / recall
 ```
+
+## Measured results (reproduce it yourself)
+
+Every result below comes from `make gate` on this repo's labeled corpus, frozen in
+[`gate/EXPECTED.md`](gate/EXPECTED.md) for a reviewer to reproduce and diff. Verdicts are decided by
+the loss oracle (executed balance deltas), never by a rule matching the source. The invariant across
+the whole corpus is **zero false positives**: no safe fixture is ever flagged, and `make gate` exits
+non-zero on any mismatch, any `ERROR`, or any missing verdict — so the result is a build gate, not a
+score you take on trust. Reproduce it yourself with one `make gate`.
+
+**Offline gate — 24 counted fixtures (14 vulnerable, 10 safe):**
+
+| | fired as expected | false positives | missed |
+|---|---|---|---|
+| vulnerable fixtures (14) | 14 | — | 0 |
+| safe fixtures (10) | 10 stayed silent | 0 | — |
+
+By ground-truth strength: **clean-room reproductions of real incidents** (BadgerDAO over-broad
+`increaseAllowance`, the MS Drainer stETH allowance drain, the Monkey Drainer `setApprovalForAll`
+sweep), **wrappers over real libraries** (OpenZeppelin / Solady / ERC721A ERC-20·721·1155 approval
+flows), **canonical safe code vendored verbatim** (OpenZeppelin, Solady), and **toy smoke**. A
+further 22 payload-supplied fixtures (OZ / Solady / canonical Permit2 permit paths, the PEPE Permit2
+incident) and 7 same-incident variants are scored for correctness but kept out of the headline so a
+third-party signature path never inflates it.
+
+**Fork-real** (`make replay CHAIN=mainnet`, needs an archive RPC) is a coverage taxonomy, not a
+rate — run against real mainnet bytecode at pinned blocks (BadgerDAO, MS Drainer stETH, Seneca, Ekubo,
+a USDC permit incident, a live BAYC `setApprovalForAll`):
+
+- **caught 1** · **documented known-gap 5** · **safe-silent 3** · **false positives 0**
+
+The five known-gaps are shown, not hidden: on a historical fork the generic battery holds no
+victim-granted allowance and cannot forge the victim's real signature, so those drains are proven by
+per-incident impact-proof tests instead of being silently missed. Per-incident provenance lives under
+`fixtures/fork*/`.
+
+> On the 24-fixture labeled corpus the counted verdicts are self-consistent (precision = recall =
+> 1.000, held-out split 0-FP). That is corpus self-consistency, not a blind detection rate against
+> someone else's ground truth — the point is the zero-FP invariant and that you can reproduce every
+> verdict yourself, not the number.
 
 ## Layout
 
