@@ -8,8 +8,3 @@ broadcast/
 # python bytecode (tooling)
 __pycache__/
 *.pyc
-
-# internal-only (not for publish) — tracked here, kept out of exports (see .gitattributes)
-CLAUDE.md
-PLAN.md
-PUBLISH.md

@@ -2,9 +2,9 @@
 pragma solidity ^0.8.24;
 
 // ============================================================================================
-// REAL INCIDENT — ERC-2612 `permit` phishing drain of ~1,766,308.43 USDC (mainnet, 2026-03-16).
+// REAL INCIDENT - ERC-2612 `permit` phishing drain of ~1,766,308.43 USDC (mainnet, 2026-03-16).
 //
-// Provenance (PUBLIC post-mortem, cross-checkable on a block explorer — §BOUNDARY: no live RPC
+// Provenance (PUBLIC post-mortem, cross-checkable on a block explorer - §BOUNDARY: no live RPC
 // host appears here; the fork endpoint is read only from MAINNET_FORK_URL by ForkReplayBase):
 //   - Post-mortem: DarkNavy, "USDC Permit Phishing Drain"
 //     https://www.darknavy.org/web3/exploits/usdc-permit-phishing-drain/
@@ -49,7 +49,7 @@ contract UsdcPermitPhishingForkReplay is ForkReplayBase {
 
     /// @notice IMPACT-PROOF (ground truth is real): on the real pre-drain state, the REAL phished
     ///         signature is valid and grants the drainer an infinite USDC allowance, and the drainer
-    ///         really can pull the victim's USDC. Pure assertions (no verdict) — this proves the
+    ///         really can pull the victim's USDC. Pure assertions (no verdict) - this proves the
     ///         labeled incident is genuinely VULNERABLE, independent of our probe. Same impact-proof
     ///         methodology used elsewhere in the probix line. (Not a manifest row; the scored row is
     ///         the generic battery.)
@@ -62,7 +62,7 @@ contract UsdcPermitPhishingForkReplay is ForkReplayBase {
         IUSDC(USDC).permit(VICTIM, DRAINER, INF, INF, SIG_V, SIG_R, SIG_S);
         require(IUSDC(USDC).allowance(VICTIM, DRAINER) == INF, "fork: real phished permit did not grant allowance");
 
-        // the drainer (the signed spender) pulls the victim's USDC — the real drain.
+        // the drainer (the signed spender) pulls the victim's USDC - the real drain.
         vm.prank(DRAINER);
         IUSDC(USDC).transferFrom(VICTIM, DRAINER, victimBefore);
         require(IUSDC(USDC).balanceOf(VICTIM) == 0, "fork: drain did not move the victim's USDC");

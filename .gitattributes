@@ -1,8 +1,0 @@
-# Internal-only files: excluded from a `git archive` export of the publishable tree.
-# (Note: these files are tracked for the internal working repo; a whitelist-based
-# export must still exclude them — this is the git-archive-level backstop.)
-CLAUDE.md   export-ignore
-PLAN.md     export-ignore
-PUBLISH.md  export-ignore
-.gitignore  export-ignore
-.gitattributes export-ignore

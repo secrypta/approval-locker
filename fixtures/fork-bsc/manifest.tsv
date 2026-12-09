@@ -1,0 +1,12 @@
+# layer	id	kind	subject_contract	test_contract	provenance	split	evidence	battery	payload	known_gap
+# FORK-REPLAY manifest (BSC; replay-only; excluded from the offline gate). Run via `--replay --chain bsc`
+# (needs BSC_FORK_URL; rows of a chain without an endpoint = NOT RUN, never a pass). evidence=fork-real.
+#
+# Radiant Capital 2024-10-16, BSC approval-abuse leg: DOCUMENTED SCAFFOLD, NOT SHIPPED (no scored row).
+# Fork-discovery was performed (owner-approved override) and did NOT locate a concrete user-wallet
+# standing-approval transferFrom victim: the locatable BSC drain is the AUTHORITY-based pool/reserve
+# drain (attack-tx 0xd97b93f6 @43172925; 7 rToken reserves -> exploiter; allowance==0), not an abuse of
+# any user standing allowance. 0xd50Cf00b is a Radiant core proxy (impl 0x210097->0xf0c0a1), not a
+# bespoke drainer. Per the no-fabrication rule, no victim is invented and NO scored row is added here.
+# Attested mechanism/pins + full fork-discovery result: RADIANT-BSC-FORK-PROVENANCE.md. Revisit with an
+# archive RPC that permits a full-chronology (wide-range eth_getLogs) scan before shipping any row.

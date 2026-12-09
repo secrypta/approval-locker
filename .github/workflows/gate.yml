@@ -1,4 +1,4 @@
-# approval-locker — self-hosted offline gate on every push / PR.
+# approval-locker - self-hosted offline gate on every push / PR.
 #
 # Runs THIS repo's own labeled corpus through the two-sided gate in the pinned Foundry Docker
 # image with a pinned, sha256-verified solc, and fails the build on any unexpected verdict
@@ -7,7 +7,7 @@
 #
 # Offline only: forge runs --offline --use <solc> with --network none and a --cpus cap, and no
 # compiler is downloaded at test time. The fork-real rows (fixtures/fork*/) need an RPC endpoint
-# and are NOT part of this job — they run via `make replay` where an endpoint is configured.
+# and are NOT part of this job - they run via `make replay` where an endpoint is configured.
 
 name: gate
 

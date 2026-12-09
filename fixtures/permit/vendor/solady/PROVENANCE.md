@@ -1,7 +1,7 @@
-# Vendored Solady ERC20 (A2 permit layer — third independent safe canon)
+# Vendored Solady ERC20 (A2 permit layer - third independent safe canon)
 
 Unmodified subset of Solady, vendored so the A2 ERC-2612 safe corpus rests on a **third**
-independent, real, widely-deployed `permit` implementation — code distinct from both
+independent, real, widely-deployed `permit` implementation - code distinct from both
 OpenZeppelin v5.1.0 and Uniswap Permit2. Zero false positives across three independent
 canonical implementations is a strong anti-overfit signal (same structure the A3 NFT layer
 uses with OpenZeppelin + Solady + ERC721A).
@@ -12,7 +12,7 @@ uses with OpenZeppelin + Solady + ERC721A).
 | release tag | `v0.1.22` |
 | commit | `65e87c72a5ee4a6708946b25611ec5f980ceba70` |
 | license | MIT (see `LICENSE.txt`) |
-| modified? | **no** — copied byte-for-byte |
+| modified? | **no** - copied byte-for-byte |
 
 ## Files
 
@@ -34,15 +34,15 @@ assembly, a completely different code path from OpenZeppelin's Solidity `ERC20Pe
 bases in production. The permit typehash it pins,
 `0x6e71edae12b1b97f4d1f60370fef10105fa2faae0126114a169c64845d6126c9`, is
 `keccak256("Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)")`
-— the canonical EIP-2612 typehash — so the same off-chain digest the toy and OZ vehicles use
+- the canonical EIP-2612 typehash - so the same off-chain digest the toy and OZ vehicles use
 also drives this one.
 
 Enforcement properties relied on by the A2 safe rows (all present in the vendored code):
 
-- **signer check** — `permit` recovers the signer via the `ecrecover` precompile and reverts
+- **signer check** - `permit` recovers the signer via the `ecrecover` precompile and reverts
   `InvalidPermit()` unless it equals `owner`; a signature not naming the relayer is rejected.
-- **deadline** — reverts `PermitExpired()` when `block.timestamp > deadline`.
-- **EIP-712 domain** — the domain separator binds `verifyingContract = address(this)` and
+- **deadline** - reverts `PermitExpired()` when `block.timestamp > deadline`.
+- **EIP-712 domain** - the domain separator binds `verifyingContract = address(this)` and
   `chainid()`, so a signature built for a different token's domain mismatches and is rejected.
 
 Known, documented difference vs OpenZeppelin (recorded here so no false claim is made): Solady
@@ -50,7 +50,7 @@ Known, documented difference vs OpenZeppelin (recorded here so no false claim is
 malleable) signatures. The signature-malleability-guard safe row therefore lives on the
 OpenZeppelin canon (whose `ECDSA.recover` enforces low-`s`), not on Solady. Both the Solady
 malleable twin and the original still recover the *same* owner and name the *same* spender, so
-this is not a drain path — it is simply a property Solady does not assert, and the corpus does
+this is not a drain path - it is simply a property Solady does not assert, and the corpus does
 not attribute it to Solady.
 
 Solady is MIT (permissive), so vendoring is allowed. The MIT `_givePermit2InfiniteAllowance()`

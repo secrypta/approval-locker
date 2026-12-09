@@ -6,22 +6,22 @@ bytecode** of a real, named mainnet collection (not a vendored source copy). Run
 endpoint comes only from the env var and is never embedded in source, logs or this file
 (see `src/fork/ForkReplayBase.sol`).
 
-## Framing — BAYC is a DEMONSTRATION SUBJECT, not a vulnerable target
+## Framing - BAYC is a DEMONSTRATION SUBJECT, not a vulnerable target
 
 BAYC is a correct, standard ERC-721. `setApprovalForAll` is a **legitimate** function, and a
 contract that lets an approved operator transfer a holder's tokens is **correct** ERC-721
-behavior — not a flaw. We make **no** claim that BAYC is vulnerable or was "caught": it is used
+behavior - not a flaw. We make **no** claim that BAYC is vulnerable or was "caught": it is used
 here only as **real deployed bytecode**, to show that the approve-moment class reproduces on a
 real contract and not only on our toys.
 
 The vulnerability modelled is the **deceptive granting** of a blanket operator approval by the
 holder (phishing), never anything in the collection. The `...-vuln` fixture's `kind=vuln` labels
 that **scenario** (a holder tricked into approving a malicious operator), whose expected verdict
-is VULNERABLE — it does **not** label the BAYC contract. This fork row is therefore **not** part
+is VULNERABLE - it does **not** label the BAYC contract. This fork row is therefore **not** part
 of the named *safe* corpus (those are the contracts that must stay SILENT); it is a real-bytecode
 demonstration that the class applies to any ERC-721 under a deceptive approval.
 
-## Collection (named, source-verified — demonstration subject)
+## Collection (named, source-verified - demonstration subject)
 
 | field | value |
 |---|---|

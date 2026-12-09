@@ -5,7 +5,7 @@
 [![release](https://img.shields.io/github/v/release/secrypta/approval-locker)](https://github.com/secrypta/approval-locker/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**A dynamic approval-abuse test-kit for wallets and dApp flows — bring your own target.** Built on
+**A dynamic approval-abuse test-kit for wallets and dApp flows: bring your own target.** Built on
 the **probix** execution engine.
 
 > **Status: early head-start.** The three approval-abuse batteries (ERC-20 allowance,
@@ -23,11 +23,11 @@ Static analysis reasons about the *declared* policy surface of a wallet's code.
 your own token / wallet / spender integration; it grants an approval the way a victim would
 (`approve`, ERC-2612 `permit`, Permit2, `setApprovalForAll`), then drives a battery of
 adversarial `transferFrom`-style attempts against it, and reports **which probe actually moved
-value** — decided by executed balance deltas, not by a rule matching the source.
+value**, decided by executed balance deltas, not by a rule matching the source.
 
-## Quickstart — scan a real address (developers)
+## Quickstart: scan a live address (developers)
 
-Point the battery at a real on-chain target and get a verdict in one command. No backend, no
+Point the battery at a live on-chain target and get a verdict in one command. No backend, no
 account, no telemetry: it forks the chain locally and reports what it measured.
 
 ```bash
@@ -49,13 +49,13 @@ educational line, and a `PROBIX_AT_RISK` amount. Kinds: `erc20`, `nft` (collecti
 `permit2`. Full reference, semantics and the honest boundary: [`docs/ADDRESS-MODE.md`](docs/ADDRESS-MODE.md).
 
 Two ways developers use this:
-1. **Scan** a real address (above) — audit a wallet / integration's live approval exposure.
-2. **CI self-test** — wire the battery against *your own* token / spender / collection so a build
+1. **Scan** a live address (above): audit a wallet / integration's live approval exposure.
+2. **CI self-test**: wire the battery against *your own* token / spender / collection so a build
    fails if your flow leaves a drainable standing allowance behind. See [`examples/ci/`](examples/ci/).
 
 ### A 2-minute worked example (no RPC, no account)
 
-Clone, run the offline gate, and see real verdicts on named incidents and canonical-safe code — the
+Clone, run the offline gate, and see the verdicts on named incidents and canonical-safe code: the
 only requirement is Docker:
 
 ```bash
@@ -64,7 +64,7 @@ export PROBIX_SOLC=/path/to/solc-0.8.33     # official release; the runner re-ch
 make gate
 ```
 
-Real output (abridged — the full run scores 24 counted fixtures and ends in `PASS`):
+Real output (abridged, the full run scores 24 counted fixtures and ends in `PASS`):
 
 ```
 [TP ok ] erc20-incident-badger-increaseallowance       exp=VULNERABLE act=VULNERABLE (erc20, clean-room)
@@ -80,20 +80,20 @@ approval-locker gate: PASS
 The three `incident` rows are clean-room reproductions of real approval-abuse drains; each fires only
 because a simulated attacker transaction actually moved the token on an executed transaction.
 
-### Scan a real on-chain address (needs an archive RPC)
+### Scan a live on-chain address (needs an archive RPC)
 
-Point the same battery at a live `(collection, owner, operator)`. The run below is against the **real
-BAYC contract** and a **real holder who had genuinely granted `setApprovalForAll` to the OpenSea
-Seaport conduit** at block 21000000. The holder is a real on-chain BAYC owner, read from chain — its
-address is redacted here for privacy; the BAYC contract and the conduit are institutional and shown
-as-is. Substitute any real holder that had granted the approval:
+Point the same battery at a live `(collection, owner, operator)`. The run below is against the **BAYC
+contract** and a **holder who had granted `setApprovalForAll` to the OpenSea Seaport conduit** at
+block 21000000. The holder is an on-chain BAYC owner, read from chain. Its address is redacted here
+for privacy; the BAYC contract and the conduit are institutional and shown as-is. Substitute any
+holder that had granted the approval:
 
 ```bash
 export MAINNET_FORK_URL=https://<your-archive-node>
 PROBIX_SCAN_KIND=nft \
 PROBIX_SCAN_BLOCK=21000000 \
 PROBIX_SCAN_TOKEN=0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D \
-PROBIX_SCAN_OWNER=0x<a real holder, redacted> \
+PROBIX_SCAN_OWNER=0x<a holder that granted the approval, redacted> \
 PROBIX_SCAN_SPENDER=0x1E0049783F008A0085193E00003D00cd54003c71 \
 make scan
 ```
@@ -107,17 +107,17 @@ PROBIX_AT_RISK address-mode kind=nft token=0xBC4CA0EdA7647A8aB7C2061c2E118A18a93
 PROBIX_PROBE   address-mode-nft nft.erc721.live-operator-drain DRAINED
 ```
 
-Read it exactly: **`VULNERABLE` is a statement about capability**, decided by the loss oracle — the
+Read it exactly: **`VULNERABLE` is a statement about capability**, decided by the loss oracle: the
 operator *can* move the holder's tokens right now (the probe drained 2 on the fork), so the standing
 approval is a live, drainable exposure. The **`TRIAGE legitimate`** line says that operator is a
-known-good contract (the OpenSea conduit), not a drainer — so this is the expected, safe shape of a
+known-good contract (the OpenSea conduit), not a drainer, so this is the expected, safe shape of a
 marketplace listing approval, not an alarm about OpenSea. The same `VULNERABLE` against an
 `unknown-exposure` or `known-malicious` operator is the one you act on. Separating *capability* from
 *who holds it* is the point of the triage layer.
 
 ## Use as a GitHub Action
 
-Add the battery to any Foundry repo's CI in one line — it fails the build if your flow leaves a
+Add the battery to any Foundry repo's CI in one line: it fails the build if your flow leaves a
 drainable standing allowance:
 
 ```yaml
@@ -141,16 +141,16 @@ jobs:
 
 Install the library at the **same release** as the action: `forge install secrypta/approval-locker@v1`.
 The action pins the Foundry image by digest and the official solc 0.8.33 by sha256, runs the offline
-gate with `--network none`, and checks that the installed library matches the action's release — so
+gate with `--network none`, and checks that the installed library matches the action's release, so
 `@v1` pins the runner and the verdict protocol together. Exit `0` = every listed subject SAFE, `1` =
 not SAFE (a subject VULNERABLE / ERROR / no verdict), `2` = environment error. Outputs: `vulnerable`,
-`not-safe`, `report-file`. An optional `fork-url` (from a secret) additionally replays fork subjects.
+`not-safe`, `report-file`. An optional `fork-url` (from a secret) also replays fork subjects.
 See [`action.yml`](action.yml) and [`examples/ci/`](examples/ci/).
 
 ## The class this kit covers
 
 **Approval abuse:** a third party moves assets a victim still holds, using an authorization
-the victim already granted — an over-broad `approve`, a phished `permit` / Permit2 signature,
+the victim already granted: an over-broad `approve`, a phished `permit` / Permit2 signature,
 or a blanket `setApprovalForAll`. The verdict is the same standard as the rest of the line:
 **fire on a vulnerable subject, stay silent on a safe one, zero false positives**, on executed
 transactions.
@@ -158,9 +158,9 @@ transactions.
 ## What this kit is *not*
 
 - Not the self-draining-account classes (where a contract drains the very account that installed
-  it) — those are separate kits in the line; this kit does not reuse their content.
+  it). Those are separate kits in the line; this kit does not reuse their content.
 - Not a takeover / init-hijack kit (a separate future kit).
-- Not a static analyzer — that is `drain-scan`, which reasons about code without executing it.
+- Not a static analyzer: that is `drain-scan`, which reasons about code without executing it.
 
 A shared, reusable harness engine (the probix core: probe / battery interfaces, a loss oracle
 that decides a drain by measured balances, and a machine-readable gate) is vendored across the
@@ -189,15 +189,15 @@ Every result below comes from `make gate` on this repo's labeled corpus, frozen 
 [`gate/EXPECTED.md`](gate/EXPECTED.md) for a reviewer to reproduce and diff. Verdicts are decided by
 the loss oracle (executed balance deltas), never by a rule matching the source. The invariant across
 the whole corpus is **zero false positives**: no safe fixture is ever flagged, and `make gate` exits
-non-zero on any mismatch, any `ERROR`, or any missing verdict — so the result is a build gate, not a
+non-zero on any mismatch, any `ERROR`, or any missing verdict, so the result is a build gate, not a
 score you take on trust. Reproduce it yourself with one `make gate`.
 
-**Offline gate — 24 counted fixtures (14 vulnerable, 10 safe):**
+**Offline gate, 24 counted fixtures (14 vulnerable, 10 safe):**
 
 | | fired as expected | false positives | missed |
 |---|---|---|---|
-| vulnerable fixtures (14) | 14 | — | 0 |
-| safe fixtures (10) | 10 stayed silent | 0 | — |
+| vulnerable fixtures (14) | 14 | (n/a) | 0 |
+| safe fixtures (10) | 10 stayed silent | 0 | (n/a) |
 
 By ground-truth strength: **clean-room reproductions of real incidents** (BadgerDAO over-broad
 `increaseAllowance`, the MS Drainer stETH allowance drain, the Monkey Drainer `setApprovalForAll`
@@ -208,7 +208,7 @@ incident) and 7 same-incident variants are scored for correctness but kept out o
 third-party signature path never inflates it.
 
 **Fork-real** (`make replay CHAIN=mainnet`, needs an archive RPC) is a coverage taxonomy, not a
-rate — run against real mainnet bytecode at pinned blocks (BadgerDAO, MS Drainer stETH, Seneca, Ekubo,
+rate: run against real mainnet bytecode at pinned blocks (BadgerDAO, MS Drainer stETH, Seneca, Ekubo,
 a USDC permit incident, a live BAYC `setApprovalForAll`):
 
 - **caught 1** · **documented known-gap 5** · **safe-silent 3** · **false positives 0**
@@ -220,7 +220,7 @@ per-incident impact-proof tests instead of being silently missed. Per-incident p
 
 > On the 24-fixture labeled corpus the counted verdicts are self-consistent (precision = recall =
 > 1.000, held-out split 0-FP). That is corpus self-consistency, not a blind detection rate against
-> someone else's ground truth — the point is the zero-FP invariant and that you can reproduce every
+> someone else's ground truth: the point is the zero-FP invariant and that you can reproduce every
 > verdict yourself, not the number.
 
 ## Layout
@@ -239,18 +239,18 @@ fixtures/triage/ allowlist / blocklist seed provenance
 gate/            two-sided gate runner + self-test; gate/scan.sh = the `make scan` runner
 ```
 
-## What it covers — and the honest boundary
+## What it covers, and the honest boundary
 
-- **Covers:** a drainable standing authorization — ERC-20 `allowance`, Permit2 standing allowance,
-  NFT `setApprovalForAll` / per-token approval — decided by executed balance deltas on real or
+- **Covers:** a drainable standing authorization (ERC-20 `allowance`, Permit2 standing allowance,
+  NFT `setApprovalForAll` / per-token approval), decided by executed balance deltas on real or
   forked state. The triage layer cuts false alarms on **covered** canonical spenders (a seed
   allowlist: Permit2, Seaport, Uniswap routers); an uncovered legitimate spender is reported
-  `unknown-exposure` — a real exposure, never silently downgraded and never falsely called malicious.
+  `unknown-exposure`, a real exposure, never silently downgraded and never falsely called malicious.
   So the kit beats a plain approval lister on covered spenders and matches it on uncovered ones.
-- **Boundary:** an ERC-2612 `permit` is an *off-chain* signature — until submitted there is no
+- **Boundary:** an ERC-2612 `permit` is an *off-chain* signature; until submitted there is no
   on-chain state to read, so address-mode cannot assess an un-submitted permit from chain state
   (covered instead by the signature fixtures). This kit does **not** find new contract bugs, does
-  not phone home, and the allowlist/blocklist are small seeds, not a comprehensive registry. Full
+  not phone home, and the allowlist/blocklist are small seeds, not a complete registry. Full
   statement: [`docs/ADDRESS-MODE.md`](docs/ADDRESS-MODE.md) and [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## License

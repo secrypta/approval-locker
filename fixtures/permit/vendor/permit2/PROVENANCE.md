@@ -1,8 +1,8 @@
-# Vendored Uniswap Permit2 (A2 permit layer — AllowanceTransfer + SignatureTransfer canon)
+# Vendored Uniswap Permit2 (A2 permit layer - AllowanceTransfer + SignatureTransfer canon)
 
 Canonical Uniswap Permit2, vendored so the A2 signature corpus exercises both Permit2 grant paths
 (AllowanceTransfer `permit` + `transferFrom`, and SignatureTransfer `permitTransferFrom`) on real,
-widely-deployed code — distinct from OpenZeppelin and Solady. The on-chain deployment is immutable
+widely-deployed code - distinct from OpenZeppelin and Solady. The on-chain deployment is immutable
 at `0x000000000022D473030F116dDEE9F6B43aC78BA3` (its extcodehash is pinned on the fork-replay layer,
 `test/fork/CanonicalSafeFork.t.sol`).
 
@@ -40,9 +40,9 @@ c508c7b601fc9bdd1f7af9e5a25d296cb102f4c4173a78b81d97fe67bbe8f4df  mit-shim/SafeT
 
 ## Two documented adaptations (nothing in signature / nonce / deadline / domain / allowance logic changed)
 
-1. **pragma** — the exact `pragma solidity 0.8.17;` was relaxed to `pragma solidity ^0.8.17;` so the
+1. **pragma** - the exact `pragma solidity 0.8.17;` was relaxed to `pragma solidity ^0.8.17;` so the
    source compiles under the kit's pinned `solc 0.8.33`.
-2. **MIT shim for solmate** — Uniswap's Permit2 imports two symbols (`ERC20`, `SafeTransferLib`) from
+2. **MIT shim for solmate** - Uniswap's Permit2 imports two symbols (`ERC20`, `SafeTransferLib`) from
    **solmate**, which is **AGPL-3.0** and therefore cannot be vendored into a permissive (MIT) kit.
    `mit-shim/ERC20.sol` + `mit-shim/SafeTransferLib.sol` (authored in this repo, MIT) provide the
    *exact* surface the canonical Permit2 contract references (`ERC20(token).safeTransferFrom(...)`)
@@ -51,14 +51,14 @@ c508c7b601fc9bdd1f7af9e5a25d296cb102f4c4173a78b81d97fe67bbe8f4df  mit-shim/SafeT
 
 ## Enforcement properties relied on by the A2 safe rows
 
-- **signer check** — `SignatureVerification.verify` recovers the signer and reverts unless it equals
+- **signer check** - `SignatureVerification.verify` recovers the signer and reverts unless it equals
   the stated `owner`; a relayed signature not naming the relayer's spender is rejected.
-- **unordered nonce** — `_useUnorderedNonce` flips the nonce bit; a replayed SignatureTransfer
+- **unordered nonce** - `_useUnorderedNonce` flips the nonce bit; a replayed SignatureTransfer
   signature reverts `InvalidNonce`.
-- **deadline** — AllowanceTransfer `sigDeadline` / SignatureTransfer `deadline` revert `SignatureExpired`
+- **deadline** - AllowanceTransfer `sigDeadline` / SignatureTransfer `deadline` revert `SignatureExpired`
   when `block.timestamp` is past them.
-- **EIP-712 domain** — the domain separator binds `chainid` + `verifyingContract`.
+- **EIP-712 domain** - the domain separator binds `chainid` + `verifyingContract`.
 
 Uniswap Permit2 is MIT (permissive), so vendoring is allowed under the repo's licensing policy
-(MIT/BSD/Apache only; no copyleft vendoring — hence the AGPL solmate dependency was shimmed out, not
+(MIT/BSD/Apache only; no copyleft vendoring - hence the AGPL solmate dependency was shimmed out, not
 vendored).

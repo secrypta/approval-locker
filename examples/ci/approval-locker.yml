@@ -4,7 +4,7 @@
 # runBatteryWatched / runBattery from approval.locker's ProbixBase) in a pinned Foundry Docker
 # image with a pinned, sha256-verified solc, writes a JSON report, uploads it as a build
 # artifact, and FAILS the job if any listed subject comes out VULNERABLE or ERROR (or emits no
-# verdict at all) — i.e. if an adversarial spender can pull a standing allowance you granted.
+# verdict at all) - i.e. if an adversarial spender can pull a standing allowance you granted.
 #
 # Assumptions (see examples/ci/README.md):
 #   - approval.locker is installed as a library:  forge install secrypta/approval-locker  (lib/approval-locker)

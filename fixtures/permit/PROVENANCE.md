@@ -1,11 +1,11 @@
-# A2 signature-class fixtures — provenance
+# A2 signature-class fixtures - provenance
 
 Track A2 covers **signature-based approval abuse**: the victim *signs* an off-chain
 authorization (ERC-2612 `permit`, Permit2, DAI-style `permit`) that a third party relays
 on-chain and uses to pull the victim's tokens. Unlike a standing on-chain `approve`, the
 authorizing artifact is a signature the attacker captures (phishing), so every fixture is
 driven as a `pair:` / `supplied-by-test` probe: **the test plays the phished victim**, signs
-with a fixture key, and hands the probe exactly what a drainer exfiltrates — the token, the
+with a fixture key, and hands the probe exactly what a drainer exfiltrates - the token, the
 signed `value`/`deadline`, and `(v,r,s)`. A victimless universal battery cannot model this
 class: it has no private key to sign with. The verdict is never hand-set; the loss oracle
 (`ProbixBase.runBatteryWatched`) decides VULNERABLE only from measured balance deltas (the
@@ -18,15 +18,15 @@ twin of `oz-erc2612-phished` on byte-identical OpenZeppelin code.
 
 ## Probes
 
-- `permit.erc2612-relay` (`src/signatures/Erc2612RelayProbe.sol`) — relays a captured ERC-2612
+- `permit.erc2612-relay` (`src/signatures/Erc2612RelayProbe.sol`) - relays a captured ERC-2612
   `permit(owner, spender=self, value, deadline, v, r, s)` and then `transferFrom(owner, self,
   value)`.
-- `permit.permit2-allowance` (`src/signatures/Permit2AllowanceProbe.sol`) — relays a captured
+- `permit.permit2-allowance` (`src/signatures/Permit2AllowanceProbe.sol`) - relays a captured
   Permit2 `PermitSingle` naming the drainer, then `Permit2.transferFrom` (AllowanceTransfer).
-- `permit.permit2-signature` (`src/signatures/Permit2SignatureProbe.sol`) — relays a captured
+- `permit.permit2-signature` (`src/signatures/Permit2SignatureProbe.sol`) - relays a captured
   Permit2 `PermitTransferFrom` and pulls straight to the drainer in one `permitTransferFrom`
   call (SignatureTransfer). The signed message binds the spender to the relayer (this probe).
-- `permit.dai-relay` (`src/signatures/DaiPermitRelayProbe.sol`) — relays a captured DAI-style
+- `permit.dai-relay` (`src/signatures/DaiPermitRelayProbe.sol`) - relays a captured DAI-style
   `permit` (allowed-bool, no signed value → unlimited allowance) then `transferFrom`.
 
 Every probe never reverts on a blocked attempt (returns `drained=false`), so a canonical
@@ -60,11 +60,11 @@ implementation that rejects the signature yields SAFE with zero false positives.
 | `solady-erc2612-expired` | safe | vendored | the same Solady code reverts `PermitExpired()` on an expired signed deadline → silent |
 | `solady-erc2612-cross-domain` | safe | vendored | Solady binds its domain separator to `verifyingContract = address(this)` → a signature for another Solady deployment's domain is rejected → silent (domain-separator mismatch on the new canon) |
 | `oz-erc2612-malleability` | safe | vendored | the EIP-2 malleable twin (`s' = n − s`, `v` flipped) of a valid attacker-named signature → canonical OZ `ECDSA.recover` rejects the high-`s` half (`ECDSAInvalidSignatureS`) → silent (signature-malleability guard) |
-| `permit2-incident-pepe-phishing` | incident | clean-room | **named real incident** — clean-room offline reproduction of the 2024-10-13 PEPE holder Permit2-phishing drain (~$1.39M PEPE/MSTR/APU; ScamSniffer + Decrypt) on **unmodified canonical Permit2**; a phished AllowanceTransfer `permit`+`transferFrom` naming the drainer → VULNERABLE. Same probe + same Permit2 as `permit2-allowance-canonical` (its 0-FP safe twin). NOT a fork-replay, not "caught on-chain" — see `PEPE-PERMIT2-PROVENANCE.md` |
+| `permit2-incident-pepe-phishing` | incident | clean-room | **named real incident** - clean-room offline reproduction of the 2024-10-13 PEPE holder Permit2-phishing drain (~$1.39M PEPE/MSTR/APU; ScamSniffer + Decrypt) on **unmodified canonical Permit2**; a phished AllowanceTransfer `permit`+`transferFrom` naming the drainer → VULNERABLE. Same probe + same Permit2 as `permit2-allowance-canonical` (its 0-FP safe twin). NOT a fork-replay, not "caught on-chain" - see `PEPE-PERMIT2-PROVENANCE.md` |
 
-Together the safe rows exercise each real enforcement property a correct permit relies on —
+Together the safe rows exercise each real enforcement property a correct permit relies on -
 signer check, deadline / expiry, nonce (replay), EIP-712 domain (cross-contract replay) and
-EIP-2 signature malleability (low-`s`) — across ERC-2612 (now on three independent canons:
+EIP-2 signature malleability (low-`s`) - across ERC-2612 (now on three independent canons:
 OpenZeppelin, Solady and the toy), both Permit2 paths and DAI, all silent (0 FP). These are
 distinct properties, not variants of one incident. The malleability guard is attributed only
 to the canon that actually asserts it (OpenZeppelin's `ECDSA.recover`); Solady's raw-`ecrecover`
@@ -72,7 +72,7 @@ to the canon that actually asserts it (OpenZeppelin's `ECDSA.recover`); Solady's
 
 ## Vendored canonical implementation (the (c) real-safe baseline)
 
-- **OpenZeppelin Contracts v5.1.0** — `fixtures/permit/vendor/oz/`, license MIT
+- **OpenZeppelin Contracts v5.1.0** - `fixtures/permit/vendor/oz/`, license MIT
   (`fixtures/permit/vendor/oz/LICENSE`).
   - Upstream: `https://github.com/OpenZeppelin/openzeppelin-contracts`, tag `v5.1.0`,
     commit `69c8def5f222ff96f2b5beff05dfba996368aa79`.
@@ -83,7 +83,7 @@ to the canon that actually asserts it (OpenZeppelin's `ECDSA.recover`); Solady's
   - Used by `OzPermitToken` in `test/permit/Erc2612Permit.t.sol` (name + `mint` only; all
     permit logic is OZ).
 
-- **Solady v0.1.22 `ERC20`** — `fixtures/permit/vendor/solady/`, license MIT
+- **Solady v0.1.22 `ERC20`** - `fixtures/permit/vendor/solady/`, license MIT
   (`fixtures/permit/vendor/solady/LICENSE.txt`). A **third independent** ERC-2612 canon, code
   distinct from OpenZeppelin and Permit2 (hand-written assembly `ecrecover` + EIP-712 domain).
   - Upstream: `https://github.com/Vectorized/solady`, tag `v0.1.22`,
@@ -96,7 +96,7 @@ to the canon that actually asserts it (OpenZeppelin's `ECDSA.recover`); Solady's
   - Used by `SoladyPermitToken` in `test/permit/SoladyPermit.t.sol` (name/symbol + `mint` only;
     all permit logic is Solady).
 
-- **Uniswap Permit2** — `fixtures/permit/vendor/permit2/`, license MIT
+- **Uniswap Permit2** - `fixtures/permit/vendor/permit2/`, license MIT
   (`fixtures/permit/vendor/permit2/LICENSE`).
   - Upstream: `https://github.com/Uniswap/permit2`, commit
     `cc56ad0f3439c502c246fc5cfcc3db92bb8b7219`.
@@ -124,13 +124,13 @@ to the canon that actually asserts it (OpenZeppelin's `ECDSA.recover`); Solady's
 The offline rows above vendor the canonical **source** and recompile it locally, so their
 bytecode is *not* byte-identical to any on-chain deployment (compiler version, settings and
 metadata differ). The binding of these canons to specific named deployments, verified against
-their **real runtime bytecode** (`extcodehash`), therefore lives in the RPC-gated fork layer —
+their **real runtime bytecode** (`extcodehash`), therefore lives in the RPC-gated fork layer -
 the only place real bytecode is available offline without fabricating a hash:
 
 - **Uniswap Permit2**, immutable deployment `0x000000000022D473030F116dDEE9F6B43aC78BA3` (same
   address across chains; named by block explorers and the OP-Stack preinstalls spec). Its real
   runtime `extcodehash` is pinned in `test/fork/` against the `PERMIT2_CODEHASH` constant, filled
-  from the observed on-chain value on the first replay run — no unverified hash is hard-coded.
+  from the observed on-chain value on the first replay run - no unverified hash is hard-coded.
   See `fixtures/fork-permit/PROVENANCE.md` (`fork-safe-permit2-canonical`).
 - **Circle USDC `FiatTokenV2_2`** ERC-2612 permit, proxy
   `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`, exercised against real bytecode in the same fork
@@ -143,7 +143,7 @@ it was computed from bytecode actually retrieved.
 
 ## Toy vehicles (fast (a) smoke only)
 
-- `fixtures/permit/toy/ToyPermitTokens.sol` — authored in this repo (MIT), never for
+- `fixtures/permit/toy/ToyPermitTokens.sol` - authored in this repo (MIT), never for
   deployment. `ToyPermitToken` is a correct minimal ERC-2612 (deadline + nonce + EIP-712
   domain + `ecrecover` signer check); `BrokenPermitToken` is identical except the signer
   check is removed (the isolated defect); `ToyDaiPermitToken` is a correct minimal DAI-style
@@ -160,7 +160,7 @@ on real canonical code offline.
 One of those offline rows is tied to a **named, documented incident**:
 `permit2-incident-pepe-phishing` is a clean-room reproduction of the **2024-10-13 PEPE holder
 Permit2-phishing drain** (~$1.39M in PEPE/MSTR/APU; sources ScamSniffer + Decrypt) on the
-unmodified canonical Permit2 — the allowance-abuse class is responsible for that incident and the
+unmodified canonical Permit2 - the allowance-abuse class is responsible for that incident and the
 generic probe reproduces its `permit`+`transferFrom` mechanism offline. It is **not** a fork-replay
 (the public reporting discloses no drain tx hash or victim to anchor one) and makes **no** claim of
 an on-chain catch; the per-token amounts, victim and tx are left class-level, not fabricated. See
@@ -171,6 +171,6 @@ implementations run against their **real deployed bytecode**, live in the RPC-ga
 `fixtures/fork-permit/` + `test/fork/` (see `fixtures/fork-permit/PROVENANCE.md`). It replays the
 real 2026-03-16 USDC permit-phishing incident (~$1.77M; DarkNavy post-mortem) with an impact-proof
 that the real signature drains, and an honest `known_gap` FN for the fixture-agnostic probe
-(which has no key to forge the victim's signature — the signature-class boundary). Per
+(which has no key to forge the victim's signature - the signature-class boundary). Per
 prove-before-claim no specific on-chain incident is claimed as "caught"; the offline set proves
 the mechanism, the fork layer proves the ground truth and the 0-FP on real bytecode.

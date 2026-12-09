@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# approval.locker / address-mode runner — "one command -> a real on-chain target -> verdict". Built on probix.
+# approval.locker / address-mode runner - "one command -> a real on-chain target -> verdict". Built on probix.
 #
 # Points the EXISTING loss-oracle battery at a target read from the environment (not a
 # compile-time fixture), on a pinned fork block. Same toolchain discipline as the gate:

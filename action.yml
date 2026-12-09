@@ -36,6 +36,30 @@ inputs:
   report:
     description: true = upload the JSON report(s) as the `approval-locker-report` build artifact.
     default: "true"
+  mode:
+    description: >-
+      `gate` (default) runs the offline battery against your manifest subjects (BYO-fixture CI
+      self-test). `scan` runs address-mode: it points the battery at the real on-chain
+      `(token, owner, spender)` targets in `scan-manifest` on a forked block, then writes a SARIF
+      2.1.0 log for GitHub code scanning. `scan` needs `fork-url`.
+    default: gate
+  scan-manifest:
+    description: >-
+      (mode=scan) TSV of address-mode targets - one row `kind block token owner spender [tokenid]`,
+      relative to `root`. See examples/ci/scan-targets.example.tsv.
+    default: approval-locker/scan-targets.tsv
+  scan-chain:
+    description: (mode=scan) chain the targets live on (`mainnet` | `arbitrum` | `bsc`); `fork-url` must be that chain's archive RPC.
+    default: mainnet
+  fail-policy:
+    description: >-
+      (mode=scan) when a scan fails the job: `malicious-only` = only a VULNERABLE known-malicious
+      spender; `default` = that OR a VULNERABLE mutable-risk (upgradeable) spender; `any-vulnerable`
+      = any drainable exposure; `none` = never fail, report only.
+    default: default
+  sarif-file:
+    description: (mode=scan) path to write the SARIF 2.1.0 log (default = a file under the runner temp dir).
+    default: ""
 
 outputs:
   vulnerable:
@@ -47,6 +71,9 @@ outputs:
   report-file:
     description: Path of the offline gate's JSON report.
     value: ${{ steps.gate.outputs.report-file }}
+  sarif-file:
+    description: (mode=scan) Path of the SARIF 2.1.0 log, for actions/upload-sarif.
+    value: ${{ steps.gate.outputs.sarif-file }}
 
 runs:
   using: composite
@@ -70,6 +97,11 @@ runs:
         INPUT_MEM: ${{ inputs.mem }}
         INPUT_FORK_MANIFEST: ${{ inputs.fork-manifest }}
         MAINNET_FORK_URL: ${{ inputs.fork-url }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_SCAN_MANIFEST: ${{ inputs.scan-manifest }}
+        INPUT_SCAN_CHAIN: ${{ inputs.scan-chain }}
+        INPUT_FAIL_POLICY: ${{ inputs.fail-policy }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
       run: bash "$GITHUB_ACTION_PATH/action/run.sh"
 
     - name: Upload JSON report
@@ -80,4 +112,5 @@ runs:
         path: |
           ${{ runner.temp }}/approval-locker-report.json
           ${{ runner.temp }}/approval-locker-replay-report.json
+          ${{ runner.temp }}/approval-locker.sarif
         if-no-files-found: ignore

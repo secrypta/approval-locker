@@ -1,0 +1,52 @@
+# approval.locker ADDRESS-MODE scan -> GitHub code scanning (SARIF). One-line adoption hook:
+# copy to .github/workflows/approval-locker-sarif.yml.
+#
+# For each on-chain (token, owner, spender) target in approval-locker/scan-targets.tsv it points the
+# battery at real chain state on a forked block, triages the spender, and uploads the result as SARIF
+# 2.1.0 so findings land in the repo Security -> Code scanning tab. Nothing is sent anywhere: the fork
+# runs locally in the pinned Foundry image; the only outbound call is your own archive RPC.
+#
+# fail-policy (action input) decides what fails the job:
+#   malicious-only | default (known-malicious OR a VULNERABLE upgradeable spender) | any-vulnerable | none
+# Honest bound: a VULNERABLE verdict means a drainable standing approval exists now - a capability,
+# not proof the spender is malicious. Allowlisted canonical spenders are suppressed, not alarmed.
+
+name: approval-locker-sarif
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"   # weekly treasury-approval audit; adjust to taste
+
+permissions:
+  contents: read
+  security-events: write   # required to upload SARIF to code scanning
+
+jobs:
+  approval-locker-sarif:
+    runs-on: ubuntu-latest   # Linux x64 + Docker only
+    timeout-minutes: 30
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: approval.locker address-mode scan
+        id: scan
+        # Pin to a release. For production, pin by commit SHA, not a moving tag.
+        uses: secrypta/approval-locker@v1
+        with:
+          mode: scan
+          scan-manifest: approval-locker/scan-targets.tsv
+          scan-chain: mainnet
+          fail-policy: default
+          # Your archive RPC endpoint, stored as a repo/environment secret (never committed).
+          fork-url: ${{ secrets.MAINNET_FORK_URL }}
+
+      - name: Upload SARIF to code scanning
+        if: ${{ always() && steps.scan.outputs.sarif-file != '' }}
+        uses: github/codeql-action/upload-sarif@v3   # pin by SHA in production
+        with:
+          sarif_file: ${{ steps.scan.outputs.sarif-file }}
+          category: approval-locker

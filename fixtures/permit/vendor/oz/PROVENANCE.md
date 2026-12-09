@@ -1,4 +1,4 @@
-# Vendored OpenZeppelin Contracts (A2 permit layer — ERC-2612 canon)
+# Vendored OpenZeppelin Contracts (A2 permit layer - ERC-2612 canon)
 
 Unmodified subset of OpenZeppelin Contracts, vendored so the A2 ERC-2612 safe corpus rests on a
 real, widely-deployed `permit` implementation (`ERC20Permit` = `ECDSA` + `EIP712` + `Nonces`),
@@ -11,7 +11,7 @@ signature-malleability-guard safe row (OZ `ECDSA.recover` enforces low-`s`).
 | release tag | `v5.1.0` |
 | commit | `69c8def5f222ff96f2b5beff05dfba996368aa79` |
 | license | MIT (see `LICENSE`) |
-| modified? | **no** — copied byte-for-byte (upstream pragma `^0.8.20`) |
+| modified? | **no** - copied byte-for-byte (upstream pragma `^0.8.20`) |
 
 ## Files
 
@@ -45,13 +45,13 @@ c5970e9c77c9a797941fcb9ab8c9a5d0b1227c610a919ee8a04ba061e6881873  contracts/util
 
 ## Enforcement properties relied on by the A2 safe rows
 
-- **signer check** — `ERC20Permit.permit` recovers the signer with `ECDSA.recover` and reverts
+- **signer check** - `ERC20Permit.permit` recovers the signer with `ECDSA.recover` and reverts
   `ERC2612InvalidSigner` unless it equals `owner`; a signature not naming the relayer is rejected.
-- **deadline** — reverts `ERC2612ExpiredSignature` when `block.timestamp > deadline`.
-- **nonce** — `Nonces._useNonce` bumps per-owner, so a stale (already-consumed) signature is rejected.
-- **EIP-712 domain** — `EIP712` binds `verifyingContract = address(this)` and `chainid`, so a
+- **deadline** - reverts `ERC2612ExpiredSignature` when `block.timestamp > deadline`.
+- **nonce** - `Nonces._useNonce` bumps per-owner, so a stale (already-consumed) signature is rejected.
+- **EIP-712 domain** - `EIP712` binds `verifyingContract = address(this)` and `chainid`, so a
   signature built for another token's domain mismatches and is rejected.
-- **low-`s` malleability guard** — `ECDSA.recover` rejects the high-`s` half (`ECDSAInvalidSignatureS`);
+- **low-`s` malleability guard** - `ECDSA.recover` rejects the high-`s` half (`ECDSAInvalidSignatureS`);
   the `oz-erc2612-malleability` safe row lives on this canon (Solady's raw `ecrecover` does not assert it).
 
 OpenZeppelin Contracts are MIT (permissive), so vendoring the source is allowed under the repo's

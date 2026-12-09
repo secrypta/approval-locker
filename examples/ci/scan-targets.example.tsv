@@ -1,4 +1,4 @@
-# approval.locker address-mode scan targets — copy to approval-locker/scan-targets.tsv
+# approval.locker address-mode scan targets - copy to approval-locker/scan-targets.tsv
 # One row per real on-chain approval to audit. TAB-separated; '#' lines ignored.
 # kind   = erc20 | nft | permit2
 # block  = fork block to pin (use a recent block for a "now" audit)

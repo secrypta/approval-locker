@@ -35,6 +35,107 @@ if [ "$MANIFEST" != auto ]; then
 fi
 command -v docker >/dev/null || die "docker is required (use a GitHub-hosted ubuntu runner)"
 
+MODE="${INPUT_MODE:-gate}"
+case "$MODE" in gate|scan) : ;; *) die "mode must be gate or scan (got '$MODE')" ;; esac
+
+# ----------------------------------------------------------------------------------------------
+# mode=scan: address-mode on-chain audit -> JSON report (lane B) -> SARIF 2.1.0 (lane C). The gate
+# flow below is untouched (mode=gate, the default). scan needs a fork RPC (fork-url -> the chain's
+# var) and runs from the action's own tree ($A): targets come from the user's scan-manifest; the
+# AddressModeScan test and the pinned solc from the action.
+# ----------------------------------------------------------------------------------------------
+if [ "$MODE" = scan ]; then
+  command -v jq >/dev/null || die "jq is required for scan mode"
+  SCAN_MANIFEST="${INPUT_SCAN_MANIFEST:-approval-locker/scan-targets.tsv}"
+  SCAN_CHAIN="${INPUT_SCAN_CHAIN:-mainnet}"
+  FAIL_POLICY="${INPUT_FAIL_POLICY:-default}"
+  case "$SCAN_MANIFEST" in /*|..|../*|*/../*|*/..) die "scan-manifest must be relative and stay inside the repo (got '$SCAN_MANIFEST')";; esac
+  case "$FAIL_POLICY" in malicious-only|default|any-vulnerable|none) : ;; *) die "fail-policy must be malicious-only|default|any-vulnerable|none (got '$FAIL_POLICY')";; esac
+  case "$SCAN_CHAIN" in mainnet|arbitrum|bsc) : ;; *) die "scan-chain must be mainnet|arbitrum|bsc (got '$SCAN_CHAIN')";; esac
+  [ -f "$ROOT/$SCAN_MANIFEST" ] || die "scan-manifest not found: $ROOT/$SCAN_MANIFEST (list your targets, see examples/ci/scan-targets.example.tsv)"
+  for f in gate/scan.sh gate/report.sh gate/sarif.sh; do
+    [ -f "$A/$f" ] || die "mode=scan needs $f in the action - update 'uses:' to a release that ships it"
+  done
+  [ -n "${MAINNET_FORK_URL:-}" ] || die "mode=scan needs fork-url (an archive RPC for $SCAN_CHAIN), passed from a secret"
+
+  SARIF_FILE="${INPUT_SARIF_FILE:-$RUNNER_TEMP/approval-locker.sarif}"
+  REPORT_JSON="$RUNNER_TEMP/approval-locker-report.json"
+
+  # pinned solc: same discipline as the gate (real ELF + sha256, re-checked by scan.sh)
+  SOLC="$RUNNER_TEMP/approval-locker-solc"
+  if [ -n "${APPROVAL_LOCKER_SOLC_LOCAL:-}" ]; then
+    [ -L "$APPROVAL_LOCKER_SOLC_LOCAL" ] && die "refusing a symlinked local solc"
+    cp "$APPROVAL_LOCKER_SOLC_LOCAL" "$SOLC" || die "local solc not readable"
+  else
+    curl -fsSL --retry 3 -o "$SOLC" "https://binaries.soliditylang.org/linux-amd64/$SOLC_FILE" || die "could not download solc"
+  fi
+  echo "$SOLC_SHA256  $SOLC" | sha256sum -c - >/dev/null || die "solc sha256 mismatch; refusing to run it"
+  chmod +x "$SOLC"
+
+  # the fork endpoint never appears in argv/logs: mask it, then expose it only as the chain's var
+  echo "::add-mask::$MAINNET_FORK_URL"
+  case "$SCAN_CHAIN" in
+    mainnet)  export MAINNET_FORK_URL ;;
+    arbitrum) export ARBITRUM_FORK_URL="$MAINNET_FORK_URL" ;;
+    bsc)      export BSC_FORK_URL="$MAINNET_FORK_URL" ;;
+  esac
+
+  SCANOUT="$RUNNER_TEMP/approval-locker-scan.out"; : > "$SCANOUT"
+  n=0
+  # TSV rows: kind block token owner spender [tokenid]; '#' and blank lines skipped
+  while IFS=$'\t' read -r kind block token owner spender tokenid _rest; do
+    case "$kind" in ''|'#'*) continue ;; esac
+    n=$((n+1))
+    PROBIX_SCAN_KIND="$kind" PROBIX_SCAN_CHAIN="$SCAN_CHAIN" PROBIX_SCAN_BLOCK="$block" \
+    PROBIX_SCAN_TOKEN="$token" PROBIX_SCAN_OWNER="$owner" PROBIX_SCAN_SPENDER="$spender" \
+    PROBIX_SCAN_TOKENID="${tokenid:-}" \
+      bash "$A/gate/scan.sh" --solc "$SOLC" --cpus "$CPUS" --mem "$MEM" >> "$SCANOUT" 2>&1 || true
+  done < "$ROOT/$SCAN_MANIFEST"
+  [ "$n" -gt 0 ] || die "scan-manifest has no target rows: $ROOT/$SCAN_MANIFEST"
+
+  # lane B: the frozen PROBIX_* stream -> structured JSON report. Pass the audited owner only when
+  # the manifest lists exactly one (the report's top-level address is a single account); otherwise
+  # leave it null. --chain is explicit; report.sh derives the block from the PROBIX_ENV lines.
+  owners="$(grep -vE '^[[:space:]]*#|^[[:space:]]*$' "$ROOT/$SCAN_MANIFEST" | cut -f4 | sort -u)"
+  addr_args=()
+  [ "$(printf '%s\n' "$owners" | grep -c .)" = 1 ] && addr_args=(--address "$owners")
+  bash "$A/gate/report.sh" --chain "$SCAN_CHAIN" "${addr_args[@]}" --json "$REPORT_JSON" < "$SCANOUT" || die "report.sh failed to build the JSON report"
+  jq -e . "$REPORT_JSON" >/dev/null 2>&1 || die "report.sh did not emit valid JSON"
+
+  # lane C: JSON report -> SARIF 2.1.0
+  bash "$A/gate/sarif.sh" --in "$REPORT_JSON" --src "$SCAN_MANIFEST" --out "$SARIF_FILE" || die "sarif.sh failed"
+  jq -e '.version=="2.1.0"' "$SARIF_FILE" >/dev/null 2>&1 || die "sarif.sh did not emit SARIF 2.1.0"
+
+  vuln=$(jq '.summary.vulnerable // 0' "$REPORT_JSON")
+  known=$(jq '.summary.known_malicious // 0' "$REPORT_JSON")
+  mutv=$(jq '[.findings[]? | select(.triage=="mutable-risk" and .verdict=="VULNERABLE")] | length' "$REPORT_JSON")
+  {
+    echo "### approval.locker address-mode scan ($SCAN_CHAIN)"
+    echo
+    echo "scanned \`$(jq -r '.address // "?"' "$REPORT_JSON")\` @ block $(jq -r '.block // "?"' "$REPORT_JSON") - fail-policy \`$FAIL_POLICY\` - vulnerable=$vuln known-malicious=$known mutable-risk(VULN)=$mutv"
+    echo
+    echo "| kind | token | spender | verdict | triage | at-risk (base units) |"
+    echo "|---|---|---|---|---|---|"
+    jq -r '.findings[]? | "| \(.kind) | \(.token) | \(.spender) | \(.verdict) | \(.triage) | \(.at_risk.base_units // "?") |"' "$REPORT_JSON" 2>/dev/null || true
+    echo
+    echo "SARIF 2.1.0 written to \`$SARIF_FILE\` (upload with github/codeql-action/upload-sarif)."
+  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  {
+    echo "sarif-file=$SARIF_FILE"
+    echo "report-file=$REPORT_JSON"
+    echo "vulnerable=$vuln"
+  } >> "${GITHUB_OUTPUT:-/dev/null}"
+
+  rc=0
+  case "$FAIL_POLICY" in
+    none)           rc=0 ;;
+    malicious-only) [ "$known" -gt 0 ] && rc=1 ;;
+    default)        { [ "$known" -gt 0 ] || [ "$mutv" -gt 0 ]; } && rc=1 ;;
+    any-vulnerable) [ "$vuln" -gt 0 ] && rc=1 ;;
+  esac
+  exit "$rc"
+fi
+
 # Release pin: the installed library's gate + verdict core MUST equal this action's, so a single
 # `uses: secrypta/approval-locker@<tag>` pins the runner and the verdict protocol / battery together.
 for f in gate/run-gate.sh src/core/ProbixBase.sol src/core/IProbe.sol src/core/IBattery.sol; do

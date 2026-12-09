@@ -10,7 +10,7 @@ implementations (not a hand-tweaked toy).
 | release tag | `v5.0.2` |
 | commit | `dbb6104ce834628e473d2173bbc9d47f81a9eec3` |
 | license | MIT (see `LICENSE`) |
-| modified? | **no** — copied byte-for-byte; only the files below, at their original paths |
+| modified? | **no** - copied byte-for-byte; only the files below, at their original paths |
 
 ## Why these files
 

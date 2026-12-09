@@ -1,0 +1,66 @@
+{
+  "tool": "approval.locker",
+  "address": "0x1111111111111111111111111111111111111111",
+  "chain": "mainnet",
+  "block": 21000000,
+  "generated": "2026-12-09T00:00:00Z",
+  "findings": [
+    {
+      "id": "address-mode-erc20", "kind": "erc20",
+      "token": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+      "spender": "0x00000000000000000000000000000000deadbeef", "tokenid": null,
+      "verdict": "VULNERABLE", "triage": "known-malicious",
+      "at_risk": { "base_units": "89686000000", "decimals": 8, "usd1e8": null },
+      "incident": { "class": "erc20-allowance", "ref": "BadgerDAO ~$120M" }
+    },
+    {
+      "id": "address-mode-erc20-2", "kind": "erc20",
+      "token": "0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84",
+      "spender": "0x00000000000000000000000000000000c0ffee01", "tokenid": null,
+      "verdict": "VULNERABLE", "triage": "mutable-risk",
+      "at_risk": { "base_units": "9579210000000000000000", "decimals": 18, "usd1e8": "1588000000000" },
+      "incident": { "class": "erc20-allowance", "ref": "MS-drainer stETH leg ~$15.88M" }
+    },
+    {
+      "id": "address-mode-nft", "kind": "nft",
+      "token": "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D",
+      "spender": "0x00000000000000000000000000000000ab1e5ec1", "tokenid": null,
+      "verdict": "VULNERABLE", "triage": "unknown-exposure",
+      "at_risk": { "base_units": "3", "decimals": null, "usd1e8": null },
+      "incident": { "class": "nft-setapprovalforall", "ref": "Monkey Drainer ~$12.972M" }
+    },
+    {
+      "id": "address-mode-nft-2", "kind": "nft",
+      "token": "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D",
+      "spender": "0x1E0049783F008A0085193E00003D00cd54003c71", "tokenid": null,
+      "verdict": "VULNERABLE", "triage": "legitimate",
+      "at_risk": { "base_units": "1", "decimals": null, "usd1e8": null },
+      "incident": { "class": "nft-setapprovalforall", "ref": "Monkey Drainer ~$12.972M" }
+    },
+    {
+      "id": "address-mode-permit2", "kind": "permit2",
+      "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "spender": "0x0000000000000000000000000000000000000000", "tokenid": null,
+      "verdict": "SAFE", "triage": "unknown-exposure",
+      "at_risk": { "base_units": "0", "decimals": 6, "usd1e8": null },
+      "incident": { "class": "permit2-allowance", "ref": null }
+    },
+    {
+      "id": "address-mode-erc20-3", "kind": "erc20",
+      "token": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
+      "spender": "0x000000000000000000000000000000000badca11", "tokenid": null,
+      "verdict": "ERROR", "triage": "unknown-exposure",
+      "at_risk": { "base_units": "0", "decimals": null, "usd1e8": null },
+      "incident": { "class": "erc20-allowance", "ref": null }
+    },
+    {
+      "id": "address-mode-nft-3", "kind": "nft",
+      "token": "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D",
+      "spender": "0x00000000000000000000000000000000ab1e5ec2", "tokenid": null,
+      "verdict": "UNKNOWN", "triage": "unknown-exposure",
+      "at_risk": { "base_units": null, "decimals": null, "usd1e8": null },
+      "incident": { "class": "nft-setapprovalforall", "ref": null }
+    }
+  ],
+  "summary": { "total": 7, "vulnerable": 4, "known_malicious": 1, "mutable_risk": 1, "undetermined": 1 }
+}

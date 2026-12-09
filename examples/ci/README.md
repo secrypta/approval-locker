@@ -1,14 +1,16 @@
 # approval.locker in your CI
 
-Two independent templates — use either or both:
+Three independent templates, use any combination:
 
 | template | what it does | copy to |
 |---|---|---|
 | `approval-locker.yml` + `manifest.example.tsv` | **CI self-test (BYO-fixture)**: runs the battery against *your own* token / spender / collection in a Foundry test on every push/PR; fails the build if your flow leaves a drainable standing allowance behind. Offline, no RPC. | `.github/workflows/approval-locker.yml`, `approval-locker/manifest.tsv` |
 | `approval-locker-scan.yml` + `scan-targets.example.tsv` | **Address-mode audit**: points the battery at *real on-chain* `(token, owner, spender)` targets on a forked block and reports verdict + triage + incident-context + value-at-risk (e.g. a weekly treasury approval audit). Needs an archive RPC endpoint as a secret. | `.github/workflows/approval-locker-scan.yml`, `approval-locker/scan-targets.tsv` |
+| `approval-locker-sarif.yml` + `scan-targets.example.tsv` | **Address-mode -> code scanning**: the same address-mode audit, emitted as SARIF 2.1.0 so findings land in **Security -> Code scanning** (one result per target, honest triage-based severity, allowlisted spenders suppressed), with a configurable `fail-policy`. Needs an archive RPC secret and `security-events: write`. Full guide: [`../../docs/CI.md`](../../docs/CI.md). | `.github/workflows/approval-locker-sarif.yml`, `approval-locker/scan-targets.tsv` |
 
-The scan template is self-documented in `approval-locker-scan.yml`: set the repo secret `MAINNET_FORK_URL`
-to your archive endpoint and list targets in `scan-targets.tsv` (`scan-targets.example.tsv`).
+Both address-mode templates set the repo secret `MAINNET_FORK_URL` to your archive endpoint and list
+targets in `scan-targets.tsv` (`scan-targets.example.tsv`). `approval-locker-scan.yml` surfaces a job
+summary; `approval-locker-sarif.yml` uploads SARIF to code scanning - see [`../../docs/CI.md`](../../docs/CI.md).
 Address-mode semantics and the honest boundary (what triage cuts, why ERC-2612 is off-chain):
 [`../../docs/ADDRESS-MODE.md`](../../docs/ADDRESS-MODE.md). The CI self-test setup follows.
 
@@ -31,7 +33,7 @@ forge install foundry-rs/forge-std           # if you do not have it yet
 ```
 
 `foundry.toml` (the product's modules import under `approval-locker/`; the vendored probix engine core
-under `probix/` — "built on probix"):
+under `probix/`, "built on probix"):
 
 ```toml
 [profile.default]
@@ -78,7 +80,7 @@ contract MyTokenProbix is ProbixBase {
 `runBatteryWatched(id, subject, probes, asset)` watches the subject's balance of `asset` around
 every probe, so each outcome carries the balances it was decided on. Signature grants
 (`approval-locker/signatures/…`) and NFT operator approvals (`approval-locker/nft/NftApprovalBattery.sol`)
-work the same way — pick the battery for the class you integrate.
+work the same way: pick the battery for the class you integrate.
 
 ## 3. List the subject
 
@@ -92,7 +94,7 @@ The workflow runs `lib/approval-locker/gate/run-gate.sh --manifest approval-lock
 | result | exit | why |
 |---|---|---|
 | every listed subject `SAFE` | 0 | pass |
-| a subject `VULNERABLE` | 1 | a probe pulled value — the gate prints `FP FAIL` against your `safe` label and the JSON names the probe |
+| a subject `VULNERABLE` | 1 | a probe pulled value; the gate prints `FP FAIL` against your `safe` label and the JSON names the probe |
 | a subject `ERROR` | 1 | a probe reverted, the battery was empty, or a balance could not be read |
 | a listed subject emits no verdict / an unlisted verdict id | 1 | manifest and tests disagree |
 | a failing forge test | 1 | any `[FAIL]` in the suite |
@@ -108,7 +110,7 @@ removed. The gate also rejects a test that writes its own verdict.
 - The official solc release (`SOLC_FILE`, `SOLC_SHA256` from
   `binaries.soliditylang.org/linux-amd64/list.json`), checked before use and again by the gate
   (ELF + sha256). forge runs `--offline --use <solc>` in a container with `--network none` and a
-  `--cpus` cap — no compiler is downloaded at test time, and the offline gate never needs an RPC
+  `--cpus` cap; no compiler is downloaded at test time, and the offline gate never needs an RPC
   endpoint.
 
 Change the image digest and the solc file + sha only together, from their official sources.

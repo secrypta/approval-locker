@@ -1,6 +1,6 @@
 # Vendored harness core (`@probix/core`)
 
-**approval.locker** (the approval-abuse kit) is **built on probix** — one kit in the `secrypta`
+**approval.locker** (the approval-abuse kit) is **built on probix**, one kit in the `secrypta`
 **probix** line of dynamic wallet-safety test-kits. Every kit in the line shares one harness
 contract so that a verdict means the same thing everywhere and the release gate is
 machine-readable across kits. This doc records what approval.locker vendors from that engine.
@@ -8,7 +8,7 @@ machine-readable across kits. This doc records what approval.locker vendors from
 ## What is vendored
 
 Copied **verbatim**, as the shared line standard, from the published **probix** core
-(**v0.1**, git commit `df20af4`, MIT — see the vendored `src/core` SPDX headers and LICENSE):
+(**v0.1**, git commit `df20af4`, MIT; see the vendored `src/core` SPDX headers and LICENSE):
 
 | path | role |
 |------|------|
@@ -37,10 +37,10 @@ was changed.
 
 Every kit built on probix shares one harness core, governed by a single rule:
 
-1. **Core is common infrastructure** — the probe / battery interfaces, `ProbixBase`, the loss
+1. **Core is common infrastructure**: the probe / battery interfaces, `ProbixBase`, the loss
    oracle, the gate and the fork-replay helpers. The core is class-neutral: it carries no kit's
    class-specific value, so a verdict means the same thing in every kit.
-2. **Each kit covers its own class** — approval.locker is the approval-abuse kit; other drain
+2. **Each kit covers its own class**: approval.locker is the approval-abuse kit; other drain
    classes live in their own kits built on the same core. Anything class-specific goes to its own
    kit, never into the shared core.
 
