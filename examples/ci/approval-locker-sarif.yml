@@ -35,7 +35,7 @@ jobs:
       - name: approval.locker address-mode scan
         id: scan
         # Pin to a release. For production, pin by commit SHA, not a moving tag.
-        uses: secrypta/approval-locker@v1
+        uses: secrypta/approval-locker@v2
         with:
           mode: scan
           scan-manifest: approval-locker/scan-targets.tsv

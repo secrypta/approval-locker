@@ -1,0 +1,38 @@
+approval.locker  fixtures/fork-bridge  -  licensing & attribution
+=========================================================================
+
+OWN CODE (MIT)
+--------------
+The fork-replay tests for this directory (test/fork/LifiGasZipForkReplay.t.sol,
+test/fork/SocketGatewayForkReplay.t.sol, test/fork/TransitSwapBscForkReplay.t.sol)
+and these provenance documents are
+original work, released under the MIT license that covers this repository (see
+the top-level LICENSE). No third-party source code is vendored or copied into
+these fixtures: the tests are an independent re-expression of each incident's
+drain primitive against the project's own probe battery.
+
+FACT ATTRIBUTION (no code copied)
+---------------------------------
+The on-chain facts in the PROVENANCE files (fork block, contract / victim /
+attacker addresses, token, drained amount, attack-tx hash, mechanism) are
+PUBLIC incident data. They were cross-checked against:
+
+  * DeFiHackLabs (github.com/SunWeb3Sec/DeFiHackLabs, Apache-2.0) reproducible
+    PoCs:
+      - src/test/2024-07/Lifiprotocol_exp.sol   (LI.FI, 2024-07-16)
+      - src/test/2024-01/SocketGateway_exp.sol  (Socket Gateway, 2024-01-16)
+  * the public post-mortems / explorer traces cited in each PROVENANCE file.
+
+For Transit Swap (2022-10-02, BSC) the DeFiHackLabs PoC is GPL-3.0, NOT a
+permissive license. It is therefore NOT used as a source and NOT vendored here
+(copyleft): the Transit Swap facts come solely from the public post-mortems
+(SharkTeam, Numencyber, Immunebytes, BeosinAlert, SunSec) and the BscScan attack
+transaction, as listed in TRANSITSWAP-BSC-FORK-PROVENANCE.md.
+
+Only these public FACTS are used. The DeFiHackLabs PoC source is NOT vendored,
+imported or copied here; for LI.FI / Socket it is credited as the (Apache-2.0)
+source from which the facts were read and cross-checked (same methodology as
+fixtures/fork/*-PROVENANCE.md).
+Facts are never fabricated: each is traceable to the cited public source, and
+the fork re-read / impact-proof that confirms them runs only under `make replay`
+with a fork endpoint supplied via MAINNET_FORK_URL (NOT RUN in the offline gate).

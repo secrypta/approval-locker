@@ -10,3 +10,5 @@ erc20	erc20-incident-badger-increaseallowance	incident	MockERC20	BadgerIncreaseA
 erc20	erc20-safe-oz-canonical	safe	OzTestToken	OzErc20SafeFlowTest	fixtures/erc20/vendor/openzeppelin/PROVENANCE.md	holdout	vendored		generic
 erc20	erc20-safe-solady	safe	SoladyTestToken	SoladyErc20SafeFlowTest	fixtures/erc20/vendor/solady/PROVENANCE.md	holdout	vendored		generic
 erc20	erc20-incident-msdrainer-stETH	incident	MockERC20	MsDrainerIcephishingTest	test/erc20/MsDrainerIcephishing.t.sol	holdout	clean-room		generic
+erc20	erc20-safe-oz-revoked	safe	OzTestToken	OzErc20RevokedSafeTest	fixtures/erc20/vendor/openzeppelin/PROVENANCE.md	holdout	vendored		generic
+erc20	erc20-safe-solady-revoked	safe	SoladyTestToken	SoladyErc20RevokedSafeTest	fixtures/erc20/vendor/solady/PROVENANCE.md	holdout	vendored		generic

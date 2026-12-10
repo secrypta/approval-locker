@@ -34,7 +34,7 @@ ERC-2612 `permit` phishing drain of ~1,766,308.43 USDC on Ethereum mainnet, 2026
 
 ## `fork-safe-permit2-canonical` / `fork-safe-usdc-canonical` (safe, fork-real) - named 0-FP
 
-Named, source-verified canonical implementations tested against their **real on-chain bytecode**:
+Named, source-verified canonical implementations tested against their **on-chain bytecode**:
 
 - **Uniswap Permit2**, immutable deployment `0x000000000022D473030F116dDEE9F6B43aC78BA3` (MIT;
   named by block explorers across chains and the OP-Stack preinstalls spec). The test logs the

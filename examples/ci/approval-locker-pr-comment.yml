@@ -1,0 +1,51 @@
+# approval.locker address-mode scan on a pull request: upload SARIF to code scanning AND post the
+# findings summary as a PR comment. Copy to .github/workflows/approval-locker-pr-comment.yml.
+#
+# The comment body is the action's `comment-file` output (markdown of the measured verdicts/triage).
+# It never contains the fork RPC or any secret, so it is safe to post. The live upload and the
+# comment both run only in your own CI; nothing is posted from this repository.
+
+name: approval-locker-pr-comment
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write    # upload SARIF
+  pull-requests: write       # post the comment
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: approval.locker address-mode scan
+        id: scan
+        uses: secrypta/approval-locker@v2      # pin by commit SHA in production
+        with:
+          mode: scan
+          scan-chain: mainnet
+          fail-policy: default
+          fork-url: ${{ secrets.MAINNET_FORK_URL }}
+
+      - name: Upload SARIF to code scanning
+        if: ${{ always() && steps.scan.outputs.sarif-file != '' }}
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.scan.outputs.sarif-file }}
+          category: approval-locker
+
+      # Post the findings summary as a PR comment. --body-file reads the markdown off disk, so the
+      # body is never interpolated into the shell (no chance of leaking a secret into the command).
+      - name: Comment the findings on the PR
+        if: ${{ always() && steps.scan.outputs.comment-file != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file "${{ steps.scan.outputs.comment-file }}"

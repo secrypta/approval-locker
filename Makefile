@@ -1,4 +1,4 @@
-.PHONY: help forge-std build test gate replay scan scan-address discover report sarif address-selftest gate-selftest fmt
+.PHONY: help forge-std build test gate replay scan scan-address discover report sarif address-selftest secrets-selftest gate-selftest fmt
 help:
 	@echo "approval.locker - make targets:"
 	@echo "  make forge-std      clone the pinned forge-std dependency into lib/"
@@ -18,7 +18,10 @@ help:
 	@echo "  make report ARGS=.. aggregate scan output -> JSON + human report (pure transform, offline). e.g."
 	@echo "                      make scan ... | make report ARGS='--address 0x.. --json report.json'"
 	@echo "  make sarif ARGS=..  report JSON -> SARIF 2.1.0 for GitHub code scanning (pure transform, offline)"
-	@echo "  make address-selftest  offline self-test of discovery + report + sarif (no Docker/forge/network)"
+	@echo "  make address-selftest  offline self-test of discovery + report + sarif + CI guards (no Docker/forge/network)"
+	@echo "                      SARIF schema conformance runs when python 'jsonschema' is importable"
+	@echo "                      (pip install -r requirements-dev.txt, or set SARIF_VALIDATE_PYTHON); else loud SKIP"
+	@echo "  make secrets-selftest  static guard: the action never leaks the fork RPC into argv/logs"
 	@echo "  make gate-selftest  gate runner self-test (no Docker/forge/network)"
 	@echo "  make fmt            forge fmt"
 
@@ -62,11 +65,20 @@ report:
 sarif:
 	bash gate/sarif.sh $(ARGS)
 
-# offline self-test of the whole adoption chain: discovery + report + SARIF (no Docker/forge/network).
+# offline self-test of the whole adoption chain: discovery + report + SARIF + CI guards
+# (no Docker/forge/network). sarif-selftest validates against the vendored SARIF 2.1.0 schema when
+# python 'jsonschema' is importable (else it SKIPs loudly, never a silent pass); secrets-selftest
+# statically proves the composite action never splices the fork RPC into argv or echoes a secret.
 address-selftest:
 	bash gate/discover-selftest.sh
 	bash gate/report-selftest.sh
 	bash gate/sarif-selftest.sh
+	bash action/secrets-selftest.sh
+
+# static guard for the SARIF-upload action: the fork RPC is masked before use and only exported,
+# never spliced into a command line or echoed (offline; no network / GitHub calls).
+secrets-selftest:
+	bash action/secrets-selftest.sh
 
 gate-selftest:
 	bash gate/selftest.sh

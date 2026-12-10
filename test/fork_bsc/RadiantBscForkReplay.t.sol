@@ -97,6 +97,10 @@ contract RadiantBscForkReplayTest is ForkReplayBase {
 
     /// Real-state assertions + the GENERIC battery verdict (the gate-scored fixture).
     function test_fork_radiant_bsc_generic_battery() public {
+        // NOT-SHIPPED scaffold (no scored manifest row): fork-discovery found no user standing
+        // allowance for this incident (see RADIANT-BSC-FORK-PROVENANCE.md). Skipped rather than a
+        // hard pending-revert so a configured BSC endpoint does not fail the gate on a dead lead.
+        vm.skip(true);
         forkAt("bsc", FORK_BLOCK); // reverts PROBIX_NOTRUN without BSC_FORK_URL
         require(TOKEN != address(0) && VICTIM != address(0) && DRAINED != 0, PENDING);
 
@@ -115,6 +119,9 @@ contract RadiantBscForkReplayTest is ForkReplayBase {
 
     /// IMPACT-PROOF (not a gate verdict): the real drain primitive on the real token bytecode.
     function test_fork_radiant_bsc_impact_proof() public {
+        // NOT-SHIPPED scaffold (see test_fork_radiant_bsc_generic_battery): skipped, not a hard
+        // pending-revert, so a configured BSC endpoint does not fail the gate on a dead lead.
+        vm.skip(true);
         forkAt("bsc", FORK_BLOCK); // reverts PROBIX_NOTRUN without BSC_FORK_URL
         require(TOKEN != address(0) && VICTIM != address(0) && DRAINED != 0, PENDING);
 

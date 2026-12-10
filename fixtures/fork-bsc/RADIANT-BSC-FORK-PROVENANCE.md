@@ -1,7 +1,7 @@
 # PROVENANCE - erc20-fork-radiant-bsc (tier b, fork-real)
 
 Fork-replay of the **approval-abuse leg of the Radiant Capital compromise, 2024-10-16 (~17:09 UTC)**
-on **BNB Smart Chain (BSC, chain id 56)**, against real on-chain bytecode.
+on **BNB Smart Chain (BSC, chain id 56)**, against on-chain bytecode.
 
 > Status: **DOCUMENTED SCAFFOLD - NOT SHIPPED (no scored row).** The attested mechanism and pins are
 > below. Fork-discovery on a BSC archive fork **was performed** (owner-approved override): it did NOT

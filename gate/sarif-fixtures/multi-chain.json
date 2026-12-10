@@ -1,0 +1,31 @@
+[
+  {
+    "tool": "approval.locker", "address": "0x1111111111111111111111111111111111111111",
+    "chain": "mainnet", "block": 21000000, "generated": "2026-12-10T00:00:00Z",
+    "findings": [
+      { "id": "m-erc20", "kind": "erc20", "token": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+        "spender": "0x00000000000000000000000000000000deadbeef", "tokenid": null,
+        "verdict": "VULNERABLE", "triage": "known-malicious",
+        "at_risk": { "base_units": "89686000000", "decimals": 8, "usd1e8": null },
+        "incident": { "class": "erc20-allowance", "ref": "BadgerDAO ~$120M" } }
+    ],
+    "summary": { "total": 1, "vulnerable": 1, "known_malicious": 1, "mutable_risk": 0 }
+  },
+  {
+    "tool": "approval.locker", "address": "0x1111111111111111111111111111111111111111",
+    "chain": "arbitrum", "block": 280000000, "generated": "2026-12-10T00:00:00Z",
+    "findings": [
+      { "id": "a-nft", "kind": "nft", "token": "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D",
+        "spender": "0x1E0049783F008A0085193E00003D00cd54003c71", "tokenid": null,
+        "verdict": "VULNERABLE", "triage": "legitimate",
+        "at_risk": { "base_units": "1", "decimals": null, "usd1e8": null },
+        "incident": { "class": "nft-setapprovalforall", "ref": null } },
+      { "id": "a-erc20", "kind": "erc20", "token": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+        "spender": "0x0000000000000000000000000000000000000000", "tokenid": null,
+        "verdict": "SAFE", "triage": "unknown-exposure",
+        "at_risk": { "base_units": "0", "decimals": 6, "usd1e8": null },
+        "incident": { "class": "erc20-allowance", "ref": null } }
+    ],
+    "summary": { "total": 2, "vulnerable": 1, "known_malicious": 0, "mutable_risk": 0 }
+  }
+]

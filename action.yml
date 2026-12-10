@@ -60,6 +60,12 @@ inputs:
   sarif-file:
     description: (mode=scan) path to write the SARIF 2.1.0 log (default = a file under the runner temp dir).
     default: ""
+  comment-file:
+    description: >-
+      (mode=scan) path to write the findings summary as markdown, for posting as a PR comment. It
+      carries only measured verdicts/triage, never the fork RPC. Default = a file under the runner
+      temp dir; the path is exposed as the `comment-file` output.
+    default: ""
 
 outputs:
   vulnerable:
@@ -74,6 +80,9 @@ outputs:
   sarif-file:
     description: (mode=scan) Path of the SARIF 2.1.0 log, for actions/upload-sarif.
     value: ${{ steps.gate.outputs.sarif-file }}
+  comment-file:
+    description: (mode=scan) Path of the markdown findings summary, for posting as a PR comment.
+    value: ${{ steps.gate.outputs.comment-file }}
 
 runs:
   using: composite
@@ -102,6 +111,7 @@ runs:
         INPUT_SCAN_CHAIN: ${{ inputs.scan-chain }}
         INPUT_FAIL_POLICY: ${{ inputs.fail-policy }}
         INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_COMMENT_FILE: ${{ inputs.comment-file }}
       run: bash "$GITHUB_ACTION_PATH/action/run.sh"
 
     - name: Upload JSON report

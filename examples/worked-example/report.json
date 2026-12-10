@@ -1,0 +1,158 @@
+{
+  "$schema": "https://raw.githubusercontent.com/secrypta/approval-locker/main/gate/vendor/report-schema/report.schema.json",
+  "tool": "approval.locker",
+  "version": "v2",
+  "address": "0x1111111111111111111111111111111111111111",
+  "chain": "mainnet",
+  "block": 18476512,
+  "generated": "2026-01-01T00:00:00Z",
+  "findings": [
+    {
+      "id": "address-mode-erc20",
+      "kind": "erc20",
+      "token": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+      "spender": "0x1FCdb04d0C5364FBd92C73cA8AF9BAA72c269107",
+      "tokenid": null,
+      "verdict": "VULNERABLE",
+      "triage": "known-malicious",
+      "at_risk": {
+        "base_units": "90000000000",
+        "decimals": null,
+        "usd1e8": "5400000000000000"
+      },
+      "incident": {
+        "class": "erc20-allowance",
+        "ref": "BadgerDAO Exploiter (Dec 2021 front-end approval phishing, ~$120M total; ~900 byvWBTC from this single victim)."
+      },
+      "rank": 1
+    },
+    {
+      "id": "address-mode-permit2",
+      "kind": "permit2",
+      "token": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
+      "spender": "0x000000000000000000000000000000000000dEaD",
+      "tokenid": null,
+      "verdict": "VULNERABLE",
+      "triage": "unknown-exposure",
+      "at_risk": {
+        "base_units": "1000000000000000000000",
+        "decimals": null,
+        "usd1e8": null
+      },
+      "incident": {
+        "class": "permit2-signature",
+        "ref": null
+      },
+      "rank": 2
+    },
+    {
+      "id": "address-mode-nft",
+      "kind": "nft",
+      "token": "0x60E4d786628Fea6478F785A6d7e704777c86a7c6",
+      "spender": "0x1E0049783F008A0085193E00003D00cd54003c71",
+      "tokenid": null,
+      "verdict": "UNKNOWN",
+      "triage": "unknown-exposure",
+      "at_risk": {
+        "base_units": "2",
+        "decimals": null,
+        "usd1e8": null
+      },
+      "incident": {
+        "class": "nft-operator",
+        "ref": null
+      },
+      "rank": 3
+    },
+    {
+      "id": "address-mode-erc20",
+      "kind": "erc20",
+      "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "spender": "0x00000000000000000000000000000000DeaDBeef",
+      "tokenid": null,
+      "verdict": "ERROR",
+      "triage": "mutable-risk",
+      "at_risk": {
+        "base_units": "0",
+        "decimals": null,
+        "usd1e8": null
+      },
+      "incident": {
+        "class": "erc20-allowance",
+        "ref": null
+      },
+      "rank": 4
+    },
+    {
+      "id": "address-mode-nft",
+      "kind": "nft",
+      "token": "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D",
+      "spender": "0x1E0049783F008A0085193E00003D00cd54003c71",
+      "tokenid": null,
+      "verdict": "SAFE",
+      "triage": "legitimate",
+      "at_risk": {
+        "base_units": "4",
+        "decimals": null,
+        "usd1e8": null
+      },
+      "incident": {
+        "class": "nft-operator",
+        "ref": null
+      },
+      "rank": 5
+    }
+  ],
+  "by_spender": [
+    {
+      "spender": "0x1FCdb04d0C5364FBd92C73cA8AF9BAA72c269107",
+      "findings": 1,
+      "vulnerable": 1,
+      "tokens": 1,
+      "worst_rank": 1,
+      "at_risk_usd1e8": "5400000000000000",
+      "priced": 1,
+      "unpriced": 0
+    },
+    {
+      "spender": "0x000000000000000000000000000000000000dEaD",
+      "findings": 1,
+      "vulnerable": 1,
+      "tokens": 1,
+      "worst_rank": 2,
+      "at_risk_usd1e8": null,
+      "priced": 0,
+      "unpriced": 1
+    },
+    {
+      "spender": "0x1E0049783F008A0085193E00003D00cd54003c71",
+      "findings": 2,
+      "vulnerable": 0,
+      "tokens": 2,
+      "worst_rank": 3,
+      "at_risk_usd1e8": null,
+      "priced": 0,
+      "unpriced": 2
+    },
+    {
+      "spender": "0x00000000000000000000000000000000DeaDBeef",
+      "findings": 1,
+      "vulnerable": 0,
+      "tokens": 1,
+      "worst_rank": 4,
+      "at_risk_usd1e8": null,
+      "priced": 0,
+      "unpriced": 1
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "vulnerable": 2,
+    "known_malicious": 1,
+    "mutable_risk": 1,
+    "undetermined": 1,
+    "at_risk_usd1e8_total": "5400000000000000",
+    "at_risk_usd1e8_priced": 1,
+    "at_risk_usd1e8_unpriced": 4
+  }
+}

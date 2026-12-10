@@ -1,0 +1,74 @@
+# approval.locker address-mode scan across several chains, in one matrix job. Copy to
+# .github/workflows/approval-locker-matrix.yml.
+#
+# Each chain runs the same scan independently (a failure on one chain does not cancel the others),
+# uploads its own SARIF under a per-chain code-scanning category, and caches the pinned solc binary
+# so it is downloaded once and reused across runs. The Foundry image is pinned by content digest
+# inside the action, so the toolchain is reproducible without a floating tag.
+
+name: approval-locker-matrix
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false            # one chain failing must not cancel the others
+      matrix:
+        include:
+          - chain: mainnet
+            secret: MAINNET_FORK_URL
+          - chain: arbitrum
+            secret: ARBITRUM_FORK_URL
+          - chain: bsc
+            secret: BSC_FORK_URL
+    env:
+      # Pinned solc filename the action fetches; used as the cache key and the local-binary path.
+      SOLC_FILE: solc-linux-amd64-v0.8.33+commit.64118f21
+      APPROVAL_LOCKER_SOLC_LOCAL: ${{ github.workspace }}/.solc-cache/solc
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # Cache the pinned solc binary across runs. The action verifies ELF + sha256 before use, so a
+      # corrupt cache can never run; a miss simply re-downloads the official release.
+      - name: Cache solc
+        id: solc-cache
+        uses: actions/cache@v4
+        with:
+          path: .solc-cache
+          key: solc-${{ env.SOLC_FILE }}
+      - name: Fetch solc into the cache (on a miss)
+        if: steps.solc-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .solc-cache
+          curl -fsSL --retry 3 -o .solc-cache/solc \
+            "https://binaries.soliditylang.org/linux-amd64/${SOLC_FILE}"
+
+      - name: approval.locker address-mode scan (${{ matrix.chain }})
+        id: scan
+        uses: secrypta/approval-locker@v2      # pin by commit SHA in production
+        with:
+          mode: scan
+          scan-chain: ${{ matrix.chain }}
+          scan-manifest: approval-locker/scan-targets.${{ matrix.chain }}.tsv
+          fail-policy: default
+          fork-url: ${{ secrets[matrix.secret] }}   # per-chain archive RPC, from a secret
+
+      - name: Upload SARIF to code scanning (${{ matrix.chain }})
+        if: ${{ always() && steps.scan.outputs.sarif-file != '' }}
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.scan.outputs.sarif-file }}
+          category: approval-locker-${{ matrix.chain }}   # keep each chain its own category

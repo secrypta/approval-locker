@@ -8,7 +8,7 @@ value**, decided by executed balance deltas, never by a rule matching the source
 This document states, explicitly, **what runs today and what is roadmap**, and how results are
 counted, so nothing here reads as more than it is.
 
-**Address-mode + triage.** The same battery can be pointed at a real on-chain `(token, owner,
+**Address-mode + triage.** The same battery can be pointed at a on-chain `(token, owner,
 spender)` in one command (`make scan`), and a triage layer classifies the exposure (legitimate /
 mutable-risk / known-malicious / unknown-exposure). Its coverage, verdict semantics, and the honest
 boundary (triage cuts false alarms only on seed-covered spenders; ERC-2612 is an off-chain class)
@@ -37,6 +37,54 @@ i.e. a vulnerable *granting* pattern, caught at the moment of the grant, **befor
   what a watched holder loses). A probe that merely *claims* a drain cannot create one.
 - Standard: **fire on a vulnerable subject, silent on a safe one, zero false positives**, on executed
   transactions. The gate joins every `PROBIX_VERDICT` against `fixtures/<layer>/manifest.tsv`.
+
+## Address-mode pipeline (bring your own address)
+
+The fixtures drive the battery against a subject we construct. Address-mode drives the **same**
+battery against on-chain state, and a discovery front-end turns one address into the list of
+targets. The adoption pipeline is four composable stages, none of which re-implements detection:
+
+```
+discover            scan-address              report              sarif
+(address, chain)    frozen battery per row    pure transform      pure transform
+      |                     |                        |                   |
+ live approvals  -->  per-approval verdict  -->  JSON + human  -->  SARIF 2.1.0
+ (TSV, confirmed     (VULNERABLE|SAFE|         (verdict, triage,   (GitHub code
+  vs current state)   UNKNOWN|ERROR)            at-risk, incident)  scanning)
+```
+
+- **discover** (`gate/discover.sh`): enumerate candidate approvals from `Approval` /
+  `ApprovalForAll` / Permit2 logs for the address, then keep only those **still live against current
+  state** at the pinned block (`allowance > 0`, `isApprovedForAll == true`, Permit2 `amount > 0` and
+  unexpired). A historical log is never taken as a current exposure.
+- **scan-address** (`gate/scan-address.sh`): run the frozen `scan` battery once per discovered row.
+- **report** / **sarif**: pure offline transforms of the grep-stable scan stream; they compile
+  nothing, fork nothing and touch no network.
+
+### Verdict flow (what each outcome means, honestly)
+
+| verdict | meaning | key honesty rule |
+|---------|---------|------------------|
+| `VULNERABLE` | the loss oracle saw the owner lose value the spender side gained: a drainable standing exposure exists **now** | a statement about **capability**, not that the spender is malicious |
+| `SAFE` | nothing pullable (zero / consumed / expired allowance), or `balanceOf == 0` | `balanceOf == 0` is a **latent** SAFE (nothing to drain *now*), still shown, not "safe forever" |
+| `UNKNOWN` | an approval is live but the exact held `tokenId` could not be resolved (non-Enumerable / ERC-1155 / no `Transfer` hit on a free tier): `UNKNOWN held-id-undetermined` | **never downgraded to SAFE**: undetermined is not silence |
+| `ERROR` | a probe reverted | treated as a failure, never read as SAFE |
+
+Capability (the verdict) is separated from **who holds it** (the triage overlay,
+`src/triage/SpenderTriage.sol`): a covered spender is `legitimate` / `mutable-risk` /
+`known-malicious`; an **uncovered** spender is `unknown-exposure`, an exposure we do not vouch
+for, never silently downgraded to legitimate and never falsely called malicious. So a `VULNERABLE`
+to the OpenSea conduit (`legitimate`) reads differently from the same `VULNERABLE` to an
+`unknown-exposure` address, without changing the capability verdict.
+
+### Honesty borders of address-mode
+
+- Reads **chain state**, not source: it finds drainable standing authorizations, never new contract
+  bugs.
+- An ERC-2612 `permit` is an **off-chain** signature; until submitted there is no on-chain state, so
+  address-mode cannot assess an un-submitted permit (the signature fixtures cover that instead).
+- The triage seed lists are small, explicit seeds, not a complete registry; coverage is honest about
+  which spenders it can classify.
 
 ## What it catches: honest counting
 
@@ -75,13 +123,13 @@ by the test (see below), kept out of any headline figure.
 What the kit exercises today, by sub-vector × evidence class. "Vulnerable demo" = a subject the
 battery must fire on; "Safe canon" = a source-verified correct implementation it must stay silent on
 (zero FP); "Clean-room incident" = a minimized repro of a named public incident; "Fork-real incident"
-= the same mechanism asserted on real on-chain bytecode at a pinned block (impact-proof; the generic
+= the same mechanism asserted on on-chain bytecode at a pinned block (impact-proof; the generic
 battery is a documented `KNOWNFN` there, it holds no victim-granted allowance / cannot forge the
 victim signature).
 
 | Sub-vector | Vulnerable demo | Safe canon (0-FP) | Clean-room incident | Fork-real incident |
 |---|---|---|---|---|
-| ERC-20 `approve` / `increaseAllowance` | yes | OZ, Solady | BadgerDAO, MS-Drainer | Badger, MS-Drainer (stETH), Seneca (Chamber), Ekubo (router) |
+| ERC-20 `approve` / `increaseAllowance` | yes | OZ, Solady | BadgerDAO, MS-Drainer | Badger, MS-Drainer (stETH), Seneca (Chamber), Ekubo (router), LI.FI (GasZip facet), Socket (gateway route), Transit Swap (BSC helper) |
 | ERC-2612 `permit` | yes | OZ, Solady | (none) | USDC permit-phishing |
 | Permit2 AllowanceTransfer | yes | canonical Permit2 | PEPE Permit2-phishing | canonical safe |
 | Permit2 SignatureTransfer | yes | canonical Permit2 | (none, no verifiable post-mortem, honest gap) | (none) |
@@ -91,7 +139,13 @@ victim signature).
 
 Two distinct fork-real approval-abuse sub-classes are shown on real code: an **arbitrary-call wrapper**
 (Seneca `performOperations`) and a **callback-driven** pull (Ekubo router `payCallback`), beyond the
-standing-allowance phishing incidents (Badger / MS-Drainer). A multichain (L2) fork row is scaffolded
+standing-allowance phishing incidents (Badger / MS-Drainer). Three further fixtures extend the
+wrapper sub-class to production bridge/aggregator routers, the dominant real wallet-approval risk:
+the **LI.FI** GasZip-facet drain (2024-07) and the **Socket** gateway route-406 drain (2024-01) on
+mainnet, and the **Transit Swap** drain (2022-10) on BSC, where a standing approval to the router (or
+its transfer-helper) is abused via an injected `transferFrom` executed as that spender. These three
+are committed with provenance and impact-proof tests but are RPC-gated and **not yet replayed
+in-repo**, unlike the already-replayed incidents listed under "Built". A multichain (L2) fork row is scaffolded
 internally but not shipped: on-chain the Radiant incident is an authority/reserve drain,
 not user-approval abuse, and no clean per-victim Arbitrum provenance was verifiable offline, recorded
 honestly in `fixtures/fork/RECON.md` for revisit with an archive RPC.
@@ -119,9 +173,15 @@ honestly in `fixtures/fork/RECON.md` for revisit with an archive RPC.
 - Named, source-verified safe corpus across independent canons (OZ, Solady, ERC721A, canonical
   Permit2 / USDC).
 - Clean-room reproductions of named incidents (Badger, MS-Drainer, Monkey Drainer, PEPE Permit2).
-- Fork-real impact-proofs **run** against real on-chain state at pinned blocks (Badger, MS-Drainer
+- Fork-real impact-proofs **run** against on-chain state at pinned blocks (Badger, MS-Drainer
   stETH, Seneca Chamber, Ekubo router, USDC permit-phishing, BAYC), each a documented `KNOWNFN` for
   the generic battery plus a passing impact-proof; zero false positives on the fork corpus.
+- LI.FI (GasZip facet, 2024-07) and Socket (gateway route 406, 2024-01) on mainnet, and Transit
+  Swap (2022-10) on BSC: bridge/aggregator over-approval fork fixtures, committed with provenance
+  and impact-proof tests, RPC-gated and **not yet replayed in-repo** (run via `make replay` with an
+  endpoint). Same documented `KNOWNFN` + impact-proof design as the replayed incidents above; facts
+  cross-checked from public post-mortems (and, for LI.FI/Socket, the Apache-2.0 DeFiHackLabs PoCs;
+  the GPL-3.0 Transit Swap PoC is not used). See `fixtures/fork-bridge/`.
 - Self-hosted CI runs the offline gate on every push/PR; `gate/EXPECTED.md` is a committed golden
   snapshot reviewers diff against.
 

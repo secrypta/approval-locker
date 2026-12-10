@@ -10,12 +10,12 @@ the **probix** execution engine.
 
 > **Status: early head-start.** The three approval-abuse batteries (ERC-20 allowance,
 > permit / Permit2 signatures, NFT `setApprovalForAll`) run with a named, source-verified safe
-> corpus and clean-room reproductions of real incidents; fork-real tracks run against on-chain
+> corpus and clean-room reproductions of known incidents; fork-real tracks run against on-chain
 > state under a live RPC. **Address-mode** ([`docs/ADDRESS-MODE.md`](docs/ADDRESS-MODE.md)) points the
-> same battery at a real on-chain `(token, owner, spender)` in one command, and a **triage layer**
+> same battery at a live on-chain `(token, owner, spender)` in one command, and a **triage layer**
 > classifies the exposure (legitimate / mutable-risk / known-malicious / unknown-exposure) so a
 > drainable approval to OpenSea is not reported like one to a drainer. See [`docs/DESIGN.md`](docs/DESIGN.md)
-> for the honest coverage taxonomy and done-vs-roadmap. Nothing is reported as "caught" until a real
+> for the honest coverage taxonomy and done-vs-roadmap. Nothing is reported as "caught" until a genuine
 > fixture fires through the gate.
 
 Static analysis reasons about the *declared* policy surface of a wallet's code.
@@ -32,7 +32,7 @@ account, no telemetry: it forks the chain locally and reports what it measured.
 
 ```bash
 forge install secrypta/approval-locker             # or clone; needs Docker + an archive RPC URL
-export MAINNET_FORK_URL=https://...               # your own node / provider endpoint
+export MAINNET_FORK_URL=https://YOUR_NODE               # your own node / provider endpoint
 export PROBIX_SOLC=/path/to/solc-0.8.33           # official release, sha256-checked by the runner
 
 PROBIX_SCAN_KIND=erc20 \
@@ -77,7 +77,7 @@ overall    : TP=14 FP=0 FN=0 TN=10  precision=1.000 recall=1.000
 approval-locker gate: PASS
 ```
 
-The three `incident` rows are clean-room reproductions of real approval-abuse drains; each fires only
+The three `incident` rows are clean-room reproductions of known approval-abuse drains; each fires only
 because a simulated attacker transaction actually moved the token on an executed transaction.
 
 ### Scan a live on-chain address (needs an archive RPC)
@@ -114,6 +114,36 @@ known-good contract (the OpenSea conduit), not a drainer, so this is the expecte
 marketplace listing approval, not an alarm about OpenSea. The same `VULNERABLE` against an
 `unknown-exposure` or `known-malicious` operator is the one you act on. Separating *capability* from
 *who holds it* is the point of the triage layer.
+
+## Adoption flow: one address to a triaged exposure list
+
+The scan above needs you to already know the `(token, owner, spender)`. For an actual wallet you
+usually start from just an address. The adoption pipeline chains four composable steps so one
+address becomes a reviewed, exportable list of its live approval exposure:
+
+```
+discover        (address, chain) -> every LIVE non-zero standing approval (TSV)
+  scan-address   run the frozen battery once per approval -> VULNERABLE | SAFE + triage class
+    report       the scan stream -> structured JSON + human summary (pure transform, offline)
+      sarif      the report JSON -> SARIF 2.1.0 for GitHub code scanning
+```
+
+- **discover** (`make discover`): give one `(address, chain)`; it enumerates every live, non-zero
+  standing approval that address still holds (ERC-20 `allowance`, NFT `setApprovalForAll`, Permit2),
+  confirmed against current on-chain state at a pinned block, rather than inferred from historical
+  `Approval` logs. Chain is a parameter (multi-chain). See [`docs/DISCOVERY.md`](docs/DISCOVERY.md).
+- **scan-address** (`make scan-address`): runs the unmodified `scan` battery once per discovered
+  approval, so each row gets a `VULNERABLE` / `SAFE` verdict and a triage class.
+- **report** (`make report`): a pure, offline transform of the scan stream into a structured JSON
+  report plus a human summary (verdict, triage class, at-risk amount, incident reference per
+  approval). Authoritative schema: [`docs/REPORT.md`](docs/REPORT.md).
+- **sarif** (`make sarif`): converts the report JSON to SARIF 2.1.0, validated offline against the
+  vendored official schema, so the exposure surfaces in GitHub code scanning. See
+  [`docs/CI.md`](docs/CI.md).
+
+The result is a per-approval, triaged exposure list a wallet or team can act on: revoke the
+drainable `unknown-exposure` / `known-malicious` approvals, keep the `legitimate` ones. `report`
+and `sarif` touch no network and no compiler; only `discover` / `scan-address` need an archive RPC.
 
 ## Use as a GitHub Action
 
@@ -199,9 +229,9 @@ score you take on trust. Reproduce it yourself with one `make gate`.
 | vulnerable fixtures (14) | 14 | (n/a) | 0 |
 | safe fixtures (10) | 10 stayed silent | 0 | (n/a) |
 
-By ground-truth strength: **clean-room reproductions of real incidents** (BadgerDAO over-broad
+By ground-truth strength: **clean-room reproductions of named incidents** (BadgerDAO over-broad
 `increaseAllowance`, the MS Drainer stETH allowance drain, the Monkey Drainer `setApprovalForAll`
-sweep), **wrappers over real libraries** (OpenZeppelin / Solady / ERC721A ERC-20·721·1155 approval
+sweep), **wrappers over production libraries** (OpenZeppelin / Solady / ERC721A ERC-20·721·1155 approval
 flows), **canonical safe code vendored verbatim** (OpenZeppelin, Solady), and **toy smoke**. A
 further 22 payload-supplied fixtures (OZ / Solady / canonical Permit2 permit paths, the PEPE Permit2
 incident) and 7 same-incident variants are scored for correctness but kept out of the headline so a
@@ -214,7 +244,7 @@ a USDC permit incident, a live BAYC `setApprovalForAll`):
 - **caught 1** · **documented known-gap 5** · **safe-silent 3** · **false positives 0**
 
 The five known-gaps are shown, not hidden: on a historical fork the generic battery holds no
-victim-granted allowance and cannot forge the victim's real signature, so those drains are proven by
+victim-granted allowance and cannot forge the victim's actual signature, so those drains are proven by
 per-incident impact-proof tests instead of being silently missed. Per-incident provenance lives under
 `fixtures/fork*/`.
 
@@ -242,16 +272,26 @@ gate/            two-sided gate runner + self-test; gate/scan.sh = the `make sca
 ## What it covers, and the honest boundary
 
 - **Covers:** a drainable standing authorization (ERC-20 `allowance`, Permit2 standing allowance,
-  NFT `setApprovalForAll` / per-token approval), decided by executed balance deltas on real or
+  NFT `setApprovalForAll` / per-token approval), decided by executed balance deltas on live or
   forked state. The triage layer cuts false alarms on **covered** canonical spenders (a seed
   allowlist: Permit2, Seaport, Uniswap routers); an uncovered legitimate spender is reported
-  `unknown-exposure`, a real exposure, never silently downgraded and never falsely called malicious.
+  `unknown-exposure`, a genuine exposure, never silently downgraded and never falsely called malicious.
   So the kit beats a plain approval lister on covered spenders and matches it on uncovered ones.
 - **Boundary:** an ERC-2612 `permit` is an *off-chain* signature; until submitted there is no
   on-chain state to read, so address-mode cannot assess an un-submitted permit from chain state
   (covered instead by the signature fixtures). This kit does **not** find new contract bugs, does
   not phone home, and the allowlist/blocklist are small seeds, not a complete registry. Full
   statement: [`docs/ADDRESS-MODE.md`](docs/ADDRESS-MODE.md) and [`docs/DESIGN.md`](docs/DESIGN.md).
+
+## Documentation
+
+- [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md) - the adversary, in-scope primitive classes, and what the kit catches vs does not.
+- [`docs/COVERAGE.md`](docs/COVERAGE.md) - honest coverage map by evidence class (replayed / pending-replay / clean-room), no self-scored metrics.
+- [`docs/INCIDENTS.md`](docs/INCIDENTS.md) - the named-incident corpus index, with status and provenance per incident.
+- [`docs/DESIGN.md`](docs/DESIGN.md) - architecture, verdict flow, address-mode pipeline, done vs roadmap.
+- [`docs/ADDRESS-MODE.md`](docs/ADDRESS-MODE.md) - live `(token, owner, spender)` scan semantics and the honest boundary.
+- [`docs/DISCOVERY.md`](docs/DISCOVERY.md) / [`docs/REPORT.md`](docs/REPORT.md) / [`docs/CI.md`](docs/CI.md) - the discover -> scan-address -> report -> sarif adoption pipeline.
+- [`docs/VENDOR.md`](docs/VENDOR.md) - full third-party vendoring and licensing audit.
 
 ## License
 

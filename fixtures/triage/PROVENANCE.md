@@ -1,9 +1,9 @@
 # Triage seed lists - provenance
 
 The address-mode triage layer (`src/triage/SpenderTriage.sol`) classifies the spender a standing
-approval names. The allowlist and blocklist below are small, explicit **seeds**, not a comprehensive
+approval names. The allowlist and blocklist below are small, explicit **seeds**, not a complete
 registry. Every address is public and verifiable on Etherscan. Triage reduces false alarms only to the
-extent these cover a spender; an uncovered spender is reported `unknown-exposure` (a real exposure, not
+extent these cover a spender; an uncovered spender is reported `unknown-exposure` (an exposure, not
 vouched for), never silently downgraded. A production deployment would sync a maintained public
 allowlist / drainer database; that sync is intentionally out of this MIT kit and not built here.
 

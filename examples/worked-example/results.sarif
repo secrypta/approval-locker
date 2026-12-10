@@ -1,0 +1,464 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "approval.locker",
+          "informationUri": "https://github.com/secrypta/approval-locker",
+          "version": "v2",
+          "rules": [
+            {
+              "id": "approval-locker/known-malicious",
+              "name": "known-malicious",
+              "shortDescription": {
+                "text": "Drainable standing approval to a documented drainer"
+              },
+              "fullDescription": {
+                "text": "The scanned owner holds a standing approval a documented drainer address can pull. A standing allowance/operator approval to a party that can call transferFrom is a drain primitive of that party choosing."
+              },
+              "help": {
+                "text": "This standing approval can be pulled by an address this kit flags as a **documented drainer** (on the triage blocklist, each entry sourced from a public post-mortem). It is drainable from the scanned block, so treat it as an active drain risk and revoke it now.\n\n**How to revoke a standing approval**\n- ERC-20 allowance: call `approve(spender, 0)` on the token (or a revoke UI such as revoke.cash).\n- ERC-721 / ERC-1155 operator: call `setApprovalForAll(operator, false)` on the collection.\n- Permit2: call `approve(token, spender, 0, 0)` on Permit2, or `lockdown([...])` to revoke in bulk.",
+                "markdown": "This standing approval can be pulled by an address this kit flags as a **documented drainer** (on the triage blocklist, each entry sourced from a public post-mortem). It is drainable from the scanned block, so treat it as an active drain risk and revoke it now.\n\n**How to revoke a standing approval**\n- ERC-20 allowance: call `approve(spender, 0)` on the token (or a revoke UI such as revoke.cash).\n- ERC-721 / ERC-1155 operator: call `setApprovalForAll(operator, false)` on the collection.\n- Permit2: call `approve(token, spender, 0, 0)` on Permit2, or `lockdown([...])` to revoke in bulk."
+              },
+              "helpUri": "https://github.com/secrypta/approval-locker/blob/main/docs/CI.md",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "approval-drain"
+                ],
+                "security-severity": "9.5"
+              }
+            },
+            {
+              "id": "approval-locker/mutable-risk",
+              "name": "mutable-risk",
+              "shortDescription": {
+                "text": "Drainable standing approval to an upgradeable spender"
+              },
+              "fullDescription": {
+                "text": "The approved spender runs behind an upgradeable (EIP-1967) proxy, so the code behind the approval can change after you approved it. The exposure is drainable now and its behaviour is mutable."
+              },
+              "help": {
+                "text": "The approved spender sits behind an **upgradeable (EIP-1967) proxy**: the code that can pull this approval may be changed by its admin after you approved it. The exposure is drainable now and its behaviour is mutable. Revoke it unless you intend to trust future upgrades of this contract.\n\n**How to revoke a standing approval**\n- ERC-20 allowance: call `approve(spender, 0)` on the token (or a revoke UI such as revoke.cash).\n- ERC-721 / ERC-1155 operator: call `setApprovalForAll(operator, false)` on the collection.\n- Permit2: call `approve(token, spender, 0, 0)` on Permit2, or `lockdown([...])` to revoke in bulk.",
+                "markdown": "The approved spender sits behind an **upgradeable (EIP-1967) proxy**: the code that can pull this approval may be changed by its admin after you approved it. The exposure is drainable now and its behaviour is mutable. Revoke it unless you intend to trust future upgrades of this contract.\n\n**How to revoke a standing approval**\n- ERC-20 allowance: call `approve(spender, 0)` on the token (or a revoke UI such as revoke.cash).\n- ERC-721 / ERC-1155 operator: call `setApprovalForAll(operator, false)` on the collection.\n- Permit2: call `approve(token, spender, 0, 0)` on Permit2, or `lockdown([...])` to revoke in bulk."
+              },
+              "helpUri": "https://github.com/secrypta/approval-locker/blob/main/docs/CI.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "approval-drain"
+                ],
+                "security-severity": "6.0"
+              }
+            },
+            {
+              "id": "approval-locker/unknown-exposure",
+              "name": "unknown-exposure",
+              "shortDescription": {
+                "text": "Drainable standing approval to an unclassified spender"
+              },
+              "fullDescription": {
+                "text": "A drainable standing approval exists to a spender this kit does not classify (not on the small allowlist/blocklist seeds). A real exposure the kit does not vouch for - review it; it is not called malicious."
+              },
+              "help": {
+                "text": "A drainable standing approval exists to a spender this kit does **not** classify (it is on neither the small allowlist nor the blocklist seeds). This is a real exposure the kit does not vouch for - it is **not** called malicious. Review the spender and revoke if you do not recognise it.\n\n**How to revoke a standing approval**\n- ERC-20 allowance: call `approve(spender, 0)` on the token (or a revoke UI such as revoke.cash).\n- ERC-721 / ERC-1155 operator: call `setApprovalForAll(operator, false)` on the collection.\n- Permit2: call `approve(token, spender, 0, 0)` on Permit2, or `lockdown([...])` to revoke in bulk.",
+                "markdown": "A drainable standing approval exists to a spender this kit does **not** classify (it is on neither the small allowlist nor the blocklist seeds). This is a real exposure the kit does not vouch for - it is **not** called malicious. Review the spender and revoke if you do not recognise it.\n\n**How to revoke a standing approval**\n- ERC-20 allowance: call `approve(spender, 0)` on the token (or a revoke UI such as revoke.cash).\n- ERC-721 / ERC-1155 operator: call `setApprovalForAll(operator, false)` on the collection.\n- Permit2: call `approve(token, spender, 0, 0)` on Permit2, or `lockdown([...])` to revoke in bulk."
+              },
+              "helpUri": "https://github.com/secrypta/approval-locker/blob/main/docs/CI.md",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "approval-drain"
+                ],
+                "security-severity": "3.9"
+              }
+            },
+            {
+              "id": "approval-locker/legitimate",
+              "name": "legitimate",
+              "shortDescription": {
+                "text": "Standing approval to an allowlisted canonical spender"
+              },
+              "fullDescription": {
+                "text": "The spender is on the canonical-infrastructure allowlist (e.g. Permit2, Seaport, Uniswap routers). A standing approval here is the normal, expected UX; reported and suppressed, not alarmed."
+              },
+              "help": {
+                "text": "The spender is on the **canonical-infrastructure allowlist** (e.g. Permit2, Seaport, Uniswap routers). A standing approval here is the normal, expected UX, so it is reported and **suppressed**, not alarmed. No action is needed unless you did not intend this approval - revoke steps below if so.\n\n**How to revoke a standing approval**\n- ERC-20 allowance: call `approve(spender, 0)` on the token (or a revoke UI such as revoke.cash).\n- ERC-721 / ERC-1155 operator: call `setApprovalForAll(operator, false)` on the collection.\n- Permit2: call `approve(token, spender, 0, 0)` on Permit2, or `lockdown([...])` to revoke in bulk.",
+                "markdown": "The spender is on the **canonical-infrastructure allowlist** (e.g. Permit2, Seaport, Uniswap routers). A standing approval here is the normal, expected UX, so it is reported and **suppressed**, not alarmed. No action is needed unless you did not intend this approval - revoke steps below if so.\n\n**How to revoke a standing approval**\n- ERC-20 allowance: call `approve(spender, 0)` on the token (or a revoke UI such as revoke.cash).\n- ERC-721 / ERC-1155 operator: call `setApprovalForAll(operator, false)` on the collection.\n- Permit2: call `approve(token, spender, 0, 0)` on Permit2, or `lockdown([...])` to revoke in bulk."
+              },
+              "helpUri": "https://github.com/secrypta/approval-locker/blob/main/docs/CI.md",
+              "defaultConfiguration": {
+                "level": "none"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "approval-drain"
+                ],
+                "security-severity": "0.0"
+              }
+            },
+            {
+              "id": "approval-locker/safe",
+              "name": "safe",
+              "shortDescription": {
+                "text": "No standing drainable approval (SAFE)"
+              },
+              "fullDescription": {
+                "text": "Address-mode read the owner real standing authorization to the named spender and nothing moved: zero / consumed / expired. No drainable exposure."
+              },
+              "help": {
+                "text": "Address-mode read the owner standing authorization to the named spender and nothing moved on the forked block: the allowance is zero, consumed, or expired. There is no drainable exposure here, so no action is needed.",
+                "markdown": "Address-mode read the owner standing authorization to the named spender and nothing moved on the forked block: the allowance is zero, consumed, or expired. There is no drainable exposure here, so no action is needed."
+              },
+              "helpUri": "https://github.com/secrypta/approval-locker/blob/main/docs/CI.md",
+              "defaultConfiguration": {
+                "level": "none"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "approval-drain"
+                ],
+                "security-severity": "0.0"
+              }
+            },
+            {
+              "id": "approval-locker/scan-error",
+              "name": "scan-error",
+              "shortDescription": {
+                "text": "Address-mode scan could not assess this target"
+              },
+              "fullDescription": {
+                "text": "The battery could not reach a verdict for this target (the probe reverted, the battery was empty, or a balance could not be read). This is NOT a clean SAFE - the exposure is simply unknown; re-run or investigate the target."
+              },
+              "help": {
+                "text": "The battery could not reach a verdict for this target (the probe reverted, the battery was empty, or a balance could not be read). This is **not** a clean SAFE: the exposure is simply unknown. Re-run with an archive RPC, or investigate the target, before treating it as safe.",
+                "markdown": "The battery could not reach a verdict for this target (the probe reverted, the battery was empty, or a balance could not be read). This is **not** a clean SAFE: the exposure is simply unknown. Re-run with an archive RPC, or investigate the target, before treating it as safe."
+              },
+              "helpUri": "https://github.com/secrypta/approval-locker/blob/main/docs/CI.md",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "approval-drain"
+                ],
+                "security-severity": "0.0"
+              }
+            },
+            {
+              "id": "approval-locker/held-id-undetermined",
+              "name": "held-id-undetermined",
+              "shortDescription": {
+                "text": "Live operator approval; held tokenId undetermined"
+              },
+              "fullDescription": {
+                "text": "A live ApprovalForAll exists and the owner holds token(s), but address-mode could not resolve a specific held tokenId to exercise the drain (a non-enumerable ERC-721 without an archive RPC, or ERC-1155). This is NOT a clean SAFE - the exposure may be real; supply an archive RPC or an explicit tokenId to confirm."
+              },
+              "help": {
+                "text": "A live `ApprovalForAll` exists and the owner holds token(s), but address-mode could not resolve a specific held tokenId to exercise the drain (a non-enumerable ERC-721 without an archive RPC, or an ERC-1155). This is **not** a clean SAFE: the exposure may be real. Supply an archive RPC or an explicit tokenId to confirm, then revoke if it drains.\n\n**How to revoke a standing approval**\n- ERC-20 allowance: call `approve(spender, 0)` on the token (or a revoke UI such as revoke.cash).\n- ERC-721 / ERC-1155 operator: call `setApprovalForAll(operator, false)` on the collection.\n- Permit2: call `approve(token, spender, 0, 0)` on Permit2, or `lockdown([...])` to revoke in bulk.",
+                "markdown": "A live `ApprovalForAll` exists and the owner holds token(s), but address-mode could not resolve a specific held tokenId to exercise the drain (a non-enumerable ERC-721 without an archive RPC, or an ERC-1155). This is **not** a clean SAFE: the exposure may be real. Supply an archive RPC or an explicit tokenId to confirm, then revoke if it drains.\n\n**How to revoke a standing approval**\n- ERC-20 allowance: call `approve(spender, 0)` on the token (or a revoke UI such as revoke.cash).\n- ERC-721 / ERC-1155 operator: call `setApprovalForAll(operator, false)` on the collection.\n- Permit2: call `approve(token, spender, 0, 0)` on Permit2, or `lockdown([...])` to revoke in bulk."
+              },
+              "helpUri": "https://github.com/secrypta/approval-locker/blob/main/docs/CI.md",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "approval-drain"
+                ],
+                "security-severity": "3.9"
+              }
+            }
+          ]
+        }
+      },
+      "columnKind": "utf16CodeUnits",
+      "automationDetails": {
+        "id": "approval-locker/mainnet/"
+      },
+      "properties": {
+        "address": "0x1111111111111111111111111111111111111111",
+        "chain": "mainnet",
+        "block": 18476512,
+        "generated": "2026-01-01T00:00:00Z",
+        "summary": {
+          "total": 5,
+          "vulnerable": 2,
+          "known_malicious": 1,
+          "mutable_risk": 1,
+          "undetermined": 1,
+          "at_risk_usd1e8_total": "5400000000000000",
+          "at_risk_usd1e8_priced": 1,
+          "at_risk_usd1e8_unpriced": 4
+        }
+      },
+      "results": [
+        {
+          "ruleId": "approval-locker/known-malicious",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "VULNERABLE - erc20 standing approval | token=0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599 spender=0x1FCdb04d0C5364FBd92C73cA8AF9BAA72c269107 | at-risk=90000000000 base units (decimals ?) ~usd1e8=5400000000000000 | incident class erc20-allowance: BadgerDAO Exploiter (Dec 2021 front-end approval phishing, ~$120M total; ~900 byvWBTC from this single victim). | triage=known-malicious. Capability (a standing approval the spender can pull), not an assertion the spender is malicious."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "approval-locker/scan-targets.tsv"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+                  "fullyQualifiedName": "mainnet:token:0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+                  "kind": "member"
+                },
+                {
+                  "name": "0x1FCdb04d0C5364FBd92C73cA8AF9BAA72c269107",
+                  "fullyQualifiedName": "mainnet:spender:0x1FCdb04d0C5364FBd92C73cA8AF9BAA72c269107",
+                  "kind": "member"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "approvalLocker/v1": "mainnet|erc20|0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599|0x1FCdb04d0C5364FBd92C73cA8AF9BAA72c269107|null"
+          },
+          "properties": {
+            "id": "address-mode-erc20",
+            "verdict": "VULNERABLE",
+            "triage": "known-malicious",
+            "kind": "erc20",
+            "at_risk": {
+              "base_units": "90000000000",
+              "decimals": null,
+              "usd1e8": "5400000000000000"
+            },
+            "incident": {
+              "class": "erc20-allowance",
+              "ref": "BadgerDAO Exploiter (Dec 2021 front-end approval phishing, ~$120M total; ~900 byvWBTC from this single victim)."
+            }
+          }
+        },
+        {
+          "ruleId": "approval-locker/unknown-exposure",
+          "ruleIndex": 2,
+          "level": "note",
+          "message": {
+            "text": "VULNERABLE - permit2 standing approval | token=0x6B175474E89094C44Da98b954EedeAC495271d0F spender=0x000000000000000000000000000000000000dEaD | at-risk=1000000000000000000000 base units (decimals ?) | incident class permit2-signature: ? | triage=unknown-exposure. Capability (a standing approval the spender can pull), not an assertion the spender is malicious."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "approval-locker/scan-targets.tsv"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
+                  "fullyQualifiedName": "mainnet:token:0x6B175474E89094C44Da98b954EedeAC495271d0F",
+                  "kind": "member"
+                },
+                {
+                  "name": "0x000000000000000000000000000000000000dEaD",
+                  "fullyQualifiedName": "mainnet:spender:0x000000000000000000000000000000000000dEaD",
+                  "kind": "member"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "approvalLocker/v1": "mainnet|permit2|0x6B175474E89094C44Da98b954EedeAC495271d0F|0x000000000000000000000000000000000000dEaD|null"
+          },
+          "properties": {
+            "id": "address-mode-permit2",
+            "verdict": "VULNERABLE",
+            "triage": "unknown-exposure",
+            "kind": "permit2",
+            "at_risk": {
+              "base_units": "1000000000000000000000",
+              "decimals": null,
+              "usd1e8": null
+            },
+            "incident": {
+              "class": "permit2-signature",
+              "ref": null
+            }
+          }
+        },
+        {
+          "ruleId": "approval-locker/held-id-undetermined",
+          "ruleIndex": 6,
+          "level": "note",
+          "message": {
+            "text": "UNKNOWN - nft standing approval | token=0x60E4d786628Fea6478F785A6d7e704777c86a7c6 spender=0x1E0049783F008A0085193E00003D00cd54003c71 | at-risk=2 base units (decimals ?) | incident class nft-operator: ? | a held tokenId could not be resolved (non-enumerable / no archive RPC); exposure is undetermined, not safe."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "approval-locker/scan-targets.tsv"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "0x60E4d786628Fea6478F785A6d7e704777c86a7c6",
+                  "fullyQualifiedName": "mainnet:token:0x60E4d786628Fea6478F785A6d7e704777c86a7c6",
+                  "kind": "member"
+                },
+                {
+                  "name": "0x1E0049783F008A0085193E00003D00cd54003c71",
+                  "fullyQualifiedName": "mainnet:spender:0x1E0049783F008A0085193E00003D00cd54003c71",
+                  "kind": "member"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "approvalLocker/v1": "mainnet|nft|0x60E4d786628Fea6478F785A6d7e704777c86a7c6|0x1E0049783F008A0085193E00003D00cd54003c71|null"
+          },
+          "properties": {
+            "id": "address-mode-nft",
+            "verdict": "UNKNOWN",
+            "triage": "unknown-exposure",
+            "kind": "nft",
+            "at_risk": {
+              "base_units": "2",
+              "decimals": null,
+              "usd1e8": null
+            },
+            "incident": {
+              "class": "nft-operator",
+              "ref": null
+            }
+          }
+        },
+        {
+          "ruleId": "approval-locker/scan-error",
+          "ruleIndex": 5,
+          "level": "note",
+          "message": {
+            "text": "ERROR - erc20 standing approval | token=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 spender=0x00000000000000000000000000000000DeaDBeef | at-risk=0 base units (decimals ?) | incident class erc20-allowance: ? | the scan could not assess this target (probe error); treat as unknown, not safe."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "approval-locker/scan-targets.tsv"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                  "fullyQualifiedName": "mainnet:token:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                  "kind": "member"
+                },
+                {
+                  "name": "0x00000000000000000000000000000000DeaDBeef",
+                  "fullyQualifiedName": "mainnet:spender:0x00000000000000000000000000000000DeaDBeef",
+                  "kind": "member"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "approvalLocker/v1": "mainnet|erc20|0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48|0x00000000000000000000000000000000DeaDBeef|null"
+          },
+          "properties": {
+            "id": "address-mode-erc20",
+            "verdict": "ERROR",
+            "triage": "mutable-risk",
+            "kind": "erc20",
+            "at_risk": {
+              "base_units": "0",
+              "decimals": null,
+              "usd1e8": null
+            },
+            "incident": {
+              "class": "erc20-allowance",
+              "ref": null
+            }
+          }
+        },
+        {
+          "ruleId": "approval-locker/safe",
+          "ruleIndex": 4,
+          "level": "none",
+          "message": {
+            "text": "SAFE - nft standing approval | token=0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D spender=0x1E0049783F008A0085193E00003D00cd54003c71 | at-risk=4 base units (decimals ?) | incident class nft-operator: ? | nothing moved on the forked block."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "approval-locker/scan-targets.tsv"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D",
+                  "fullyQualifiedName": "mainnet:token:0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D",
+                  "kind": "member"
+                },
+                {
+                  "name": "0x1E0049783F008A0085193E00003D00cd54003c71",
+                  "fullyQualifiedName": "mainnet:spender:0x1E0049783F008A0085193E00003D00cd54003c71",
+                  "kind": "member"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "approvalLocker/v1": "mainnet|nft|0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D|0x1E0049783F008A0085193E00003D00cd54003c71|null"
+          },
+          "properties": {
+            "id": "address-mode-nft",
+            "verdict": "SAFE",
+            "triage": "legitimate",
+            "kind": "nft",
+            "at_risk": {
+              "base_units": "4",
+              "decimals": null,
+              "usd1e8": null
+            },
+            "incident": {
+              "class": "nft-operator",
+              "ref": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

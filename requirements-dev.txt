@@ -1,0 +1,14 @@
+# Development-only Python dependencies (not needed to run the gate or the action).
+#
+# jsonschema powers the offline SARIF 2.1.0 conformance check in gate/sarif-selftest.sh
+# (via gate/sarif-validate.py, against the vendored schema in gate/vendor/sarif/). When it is
+# absent the selftest skips that check loudly rather than passing silently; install this file in
+# CI so the conformance check runs for real:
+#
+#   pip install -r requirements-dev.txt
+#   bash gate/sarif-selftest.sh
+#
+jsonschema>=4.18
+# pyyaml powers the offline workflow dry-run check in action/workflows-dryrun-selftest.sh (it parses
+# every example workflow). Absent, that check skips loudly rather than passing silently.
+pyyaml>=6.0

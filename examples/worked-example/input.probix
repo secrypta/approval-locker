@@ -1,0 +1,58 @@
+# examples/worked-example/input.probix
+#
+# A FIXED, captured address-mode scan stream - the offline golden input for the worked example
+# (input.probix -> report.json -> results.sarif). It mirrors the REAL shape of a `forge test -vv`
+# run of test/address/AddressModeScan.t.sol: the battery emits every PROBIX_* line through
+# console.log, which forge prints INDENTED under a "Logs:" block, surrounded by forge's own
+# compile/suite noise. report.sh must ignore that noise and absorb the indentation (if a parser
+# anchors on column 0 it silently sees nothing - see docs/REPORT.md "Robustness"). Lines starting
+# with '#' here are comments for the reader; report.sh ignores them like any non-PROBIX_ line.
+#
+# The five findings deliberately cover the whole verdict/triage spectrum one report can carry:
+#   1) erc20   known-malicious  VULNERABLE  (+usd)   - documented drainer, drainable now
+#   2) nft     legitimate       SAFE                 - allowlisted operator, nothing moved
+#   3) permit2 unknown-exposure VULNERABLE           - real exposure, spender unclassified
+#   4) erc20   mutable-risk     ERROR                - upgradeable spender, probe could not assess
+#   5) nft     unknown-exposure UNKNOWN              - live ApprovalForAll, held tokenId unresolved
+#
+# Addresses/incidents are the same grounded references used by the self-test (BadgerDAO front-end
+# approval phishing, Dec 2021); the audited owner is a synthetic placeholder (0x1111...), never a
+# real victim address.
+
+Compiling 1 files with Solc 0.8.33
+Compiler run successful!
+
+Ran 1 test for test/address/AddressModeScan.t.sol:AddressModeScanTest
+[PASS] test_addressMode_scan() (gas: 1248803)
+Logs:
+  PROBIX_TRIAGE address-mode 0x1FCdb04d0C5364FBd92C73cA8AF9BAA72c269107 known-malicious impl=0x0000000000000000000000000000000000000000000000000000000000000000
+  PROBIX_CONTEXT address-mode kind=erc20: ERC-20 standing-allowance abuse: a spender with a live allowance calls transferFrom.
+  PROBIX_CONTEXT address-mode spender=0x1FCdb04d0C5364FBd92C73cA8AF9BAA72c269107: BadgerDAO Exploiter (Dec 2021 front-end approval phishing, ~$120M total; ~900 byvWBTC from this single victim).
+  PROBIX_AT_RISK address-mode kind=erc20 token=0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599 amount=90000000000 usd1e8=5400000000000000
+  PROBIX_ENV address-mode-erc20 1 18476512
+  PROBIX_PROBE address-mode-erc20 live-allowance-pull DRAINED
+  PROBIX_VERDICT address-mode-erc20 VULNERABLE
+  PROBIX_TRIAGE address-mode 0x1E0049783F008A0085193E00003D00cd54003c71 legitimate impl=0x0000000000000000000000000000000000000000000000000000000000000000
+  PROBIX_CONTEXT address-mode kind=nft: ERC-721 setApprovalForAll abuse: a blanket operator moves any token via transferFrom.
+  PROBIX_AT_RISK address-mode kind=nft token=0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D amount=4
+  PROBIX_ENV address-mode-nft 1 18476512
+  PROBIX_PROBE address-mode-nft live-operator-drain SILENT
+  PROBIX_VERDICT address-mode-nft SAFE
+  PROBIX_TRIAGE address-mode 0x000000000000000000000000000000000000dEaD unknown-exposure impl=0x000000000000000000000000abababababababababababababababababababab
+  PROBIX_AT_RISK address-mode kind=permit2 token=0x6B175474E89094C44Da98b954EedeAC495271d0F amount=1000000000000000000000
+  PROBIX_ENV address-mode-permit2 1 18476512
+  PROBIX_PROBE address-mode-permit2 live-permit2-allowance DRAINED
+  PROBIX_VERDICT address-mode-permit2 VULNERABLE
+  PROBIX_TRIAGE address-mode 0x00000000000000000000000000000000DeaDBeef mutable-risk impl=0x000000000000000000000000cccccccccccccccccccccccccccccccccccccccc
+  PROBIX_AT_RISK address-mode kind=erc20 token=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 amount=0
+  PROBIX_ENV address-mode-erc20 1 18476512
+  PROBIX_PROBE address-mode-erc20 live-allowance-pull ERROR
+  PROBIX_VERDICT address-mode-erc20 ERROR live-allowance-pull
+  PROBIX_TRIAGE address-mode 0x1E0049783F008A0085193E00003D00cd54003c71 unknown-exposure impl=0x0000000000000000000000000000000000000000000000000000000000000000
+  PROBIX_CONTEXT address-mode kind=nft: ERC-721 setApprovalForAll abuse: a blanket operator moves any token via transferFrom.
+  PROBIX_AT_RISK address-mode kind=nft token=0x60E4d786628Fea6478F785A6d7e704777c86a7c6 amount=2
+  PROBIX_ENV address-mode-nft 1 18476512
+  PROBIX_PROBE address-mode-nft live-operator-drain ERROR
+  PROBIX_VERDICT address-mode-nft UNKNOWN held-id-undetermined
+
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 2.41s (1.98s CPU time)

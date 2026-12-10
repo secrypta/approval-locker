@@ -1,7 +1,7 @@
-# Address-mode: point the battery at a real on-chain target
+# Address-mode: point the battery at a on-chain target
 
 The per-incident fork fixtures hardcode their subject. **Address-mode** instead reads the target
-from the environment and runs the *same* loss-oracle battery against real on-chain state at a pinned
+from the environment and runs the *same* loss-oracle battery against on-chain state at a pinned
 block, so a user/dev can ask, in one command, "is this account's standing approval to this spender
 drainable right now?" without writing a fixture.
 
@@ -20,6 +20,12 @@ Kinds: `erc20` (ERC-20 `allowance`), `nft` (ERC-721 `setApprovalForAll` / per-to
 `PROBIX_SCAN_TOKEN` is the collection, `PROBIX_SCAN_SPENDER` the operator, optional
 `PROBIX_SCAN_TOKENID`), `permit2` (Permit2 AllowanceTransfer standing allowance; default Permit2 is
 the canonical mainnet deployment, override with `PROBIX_SCAN_PERMIT2`).
+
+**Chains.** The live scan (this frozen battery) forks `mainnet`, `arbitrum` or `bsc`. Discovery
+(`docs/DISCOVERY.md`) enumerates on a wider set (also `optimism`, `base`, `polygon`); a discovered
+row on one of those extra chains is scanned only once this battery's chain map is extended, which is
+tracked separately because the battery is byte-frozen. Permit2 is the same canonical address on all
+of them.
 
 ## How the verdict is decided (and what it means)
 
@@ -52,7 +58,7 @@ This **does** cut false alarms, but only as far as the seeds reach: a standing a
 allowlisted canonical spender (e.g. the verified BAYC→OpenSea Seaport conduit case) is classified
 `legitimate`, not screamed. **Honest bound:** the allowlist/blocklist are small explicit seeds
 (`fixtures/triage/PROVENANCE.md`), not a complete registry. A legitimate spender that is not on
-the seed allowlist is reported `unknown-exposure` (a real exposure we do not vouch for), never silently
+the seed allowlist is reported `unknown-exposure` (an exposure we do not vouch for), never silently
 downgraded and never falsely called malicious. So the kit beats a plain approval lister (revoke.cash)
 on *covered* spenders and matches it on uncovered ones. A production deployment syncs a maintained
 allowlist / public drainer DB (intentionally out of this MIT kit). The intake carries `spender` as a

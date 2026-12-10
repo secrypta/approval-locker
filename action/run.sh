@@ -39,7 +39,7 @@ MODE="${INPUT_MODE:-gate}"
 case "$MODE" in gate|scan) : ;; *) die "mode must be gate or scan (got '$MODE')" ;; esac
 
 # ----------------------------------------------------------------------------------------------
-# mode=scan: address-mode on-chain audit -> JSON report (lane B) -> SARIF 2.1.0 (lane C). The gate
+# mode=scan: address-mode on-chain audit -> JSON report (report layer) -> SARIF 2.1.0 (SARIF layer). The gate
 # flow below is untouched (mode=gate, the default). scan needs a fork RPC (fork-url -> the chain's
 # var) and runs from the action's own tree ($A): targets come from the user's scan-manifest; the
 # AddressModeScan test and the pinned solc from the action.
@@ -93,7 +93,7 @@ if [ "$MODE" = scan ]; then
   done < "$ROOT/$SCAN_MANIFEST"
   [ "$n" -gt 0 ] || die "scan-manifest has no target rows: $ROOT/$SCAN_MANIFEST"
 
-  # lane B: the frozen PROBIX_* stream -> structured JSON report. Pass the audited owner only when
+  # report layer: the frozen PROBIX_* stream -> structured JSON report. Pass the audited owner only when
   # the manifest lists exactly one (the report's top-level address is a single account); otherwise
   # leave it null. --chain is explicit; report.sh derives the block from the PROBIX_ENV lines.
   owners="$(grep -vE '^[[:space:]]*#|^[[:space:]]*$' "$ROOT/$SCAN_MANIFEST" | cut -f4 | sort -u)"
@@ -102,13 +102,18 @@ if [ "$MODE" = scan ]; then
   bash "$A/gate/report.sh" --chain "$SCAN_CHAIN" "${addr_args[@]}" --json "$REPORT_JSON" < "$SCANOUT" || die "report.sh failed to build the JSON report"
   jq -e . "$REPORT_JSON" >/dev/null 2>&1 || die "report.sh did not emit valid JSON"
 
-  # lane C: JSON report -> SARIF 2.1.0
+  # SARIF layer: JSON report -> SARIF 2.1.0
   bash "$A/gate/sarif.sh" --in "$REPORT_JSON" --src "$SCAN_MANIFEST" --out "$SARIF_FILE" || die "sarif.sh failed"
   jq -e '.version=="2.1.0"' "$SARIF_FILE" >/dev/null 2>&1 || die "sarif.sh did not emit SARIF 2.1.0"
 
   vuln=$(jq '.summary.vulnerable // 0' "$REPORT_JSON")
   known=$(jq '.summary.known_malicious // 0' "$REPORT_JSON")
   mutv=$(jq '[.findings[]? | select(.triage=="mutable-risk" and .verdict=="VULNERABLE")] | length' "$REPORT_JSON")
+
+  # Build the findings summary ONCE into a markdown file. It is reused for the job summary and as a
+  # PR-comment body (the comment-file output). It carries only the measured verdicts/triage - never
+  # the fork RPC or any secret - so it is safe to post on a pull request.
+  COMMENT_FILE="${INPUT_COMMENT_FILE:-$RUNNER_TEMP/approval-locker-comment.md}"
   {
     echo "### approval.locker address-mode scan ($SCAN_CHAIN)"
     echo
@@ -119,10 +124,14 @@ if [ "$MODE" = scan ]; then
     jq -r '.findings[]? | "| \(.kind) | \(.token) | \(.spender) | \(.verdict) | \(.triage) | \(.at_risk.base_units // "?") |"' "$REPORT_JSON" 2>/dev/null || true
     echo
     echo "SARIF 2.1.0 written to \`$SARIF_FILE\` (upload with github/codeql-action/upload-sarif)."
-  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+    echo
+    echo "_A VULNERABLE verdict is a drainable standing approval (a capability), not proof the spender is malicious; allowlisted canonical spenders are suppressed. See docs/CI.md._"
+  } > "$COMMENT_FILE"
+  cat "$COMMENT_FILE" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   {
     echo "sarif-file=$SARIF_FILE"
     echo "report-file=$REPORT_JSON"
+    echo "comment-file=$COMMENT_FILE"
     echo "vulnerable=$vuln"
   } >> "${GITHUB_OUTPUT:-/dev/null}"
 

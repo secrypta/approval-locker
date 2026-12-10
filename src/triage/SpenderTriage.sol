@@ -10,7 +10,7 @@ pragma solidity ^0.8.24;
 // an EIP-1967 implementation flag the CALLER reads on-chain). No network, no telemetry.
 //
 // Honesty / scope: the allowlist and blocklist are small, explicit SEEDS (see
-// fixtures/triage/PROVENANCE.md), not a comprehensive registry. Triage reduces false alarms ONLY to
+// fixtures/triage/PROVENANCE.md), not a complete registry. Triage reduces false alarms ONLY to
 // the extent these cover the spender; anything uncovered is reported as `unknown-exposure` - a real
 // standing exposure we do not vouch for, never silently downgraded. Covered -> its class;
 // uncovered -> `unknown-exposure`: an unlisted spender is NEVER downgraded to `legitimate` and NEVER
@@ -58,7 +58,7 @@ library SpenderTriage {
     /// @notice Known-malicious drainer spenders. SEED list from this kit's own documented incidents
     ///         (the attacker-controlled addresses pinned in fixtures/fork/*PROVENANCE.md). A standing
     ///         approval to one of these is `known-malicious`. Extensible to a public drainer DB; this
-    ///         is a seed, not a comprehensive registry.
+    ///         is a seed, not a complete registry.
     ///
     ///         Honesty: only addresses the incident write-up attributes to the ATTACKER are listed.
     ///         The Seneca Chamber and the Ekubo router were abused *legitimate/vulnerable* contracts

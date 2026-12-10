@@ -1,0 +1,38 @@
+# Offline release dry-run for the approval-locker action. Copy to
+# .github/workflows/approval-locker-release-dryrun.yml and run it before tagging a release.
+#
+# It runs every offline selftest - no network, no Docker, no GitHub API, no publish. It proves the
+# SARIF converter is schema-conformant, the fork RPC cannot leak, and the CI surface (example
+# workflows, toolchain pins, action inputs/outputs) is well-formed. The actual tag move and publish
+# are a separate, manual step; this workflow never pushes anything.
+
+name: approval-locker-release-dryrun
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]        # run the checks on a release tag, but publish nothing
+
+permissions:
+  contents: read
+
+jobs:
+  dryrun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dev dependencies (schema validator)
+        run: pip install -r requirements-dev.txt
+
+      - name: SARIF converter selftest (schema conformance + negative controls)
+        run: bash gate/sarif-selftest.sh
+
+      - name: Secret-handling guard
+        run: bash action/secrets-selftest.sh
+
+      - name: CI surface dry-run (workflows / pins / action shape)
+        run: bash action/workflows-dryrun-selftest.sh

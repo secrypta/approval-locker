@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/secrypta/approval-locker/main/gate/vendor/report-schema/report.schema.json",
+  "title": "approval.locker address-mode report",
+  "description": "Structural contract for the JSON that gate/report.sh produces (owned by report layer). It describes shape, not value policy: verdict/triage are plain strings so a report over a malformed scan stream is still structurally valid. Large integers (base_units, usd1e8, at_risk_usd1e8_total) are strings (uint256-safe), never JSON numbers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tool", "version", "address", "chain", "block", "generated", "findings", "by_spender", "summary"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "tool": { "type": "string" },
+    "version": { "type": "string" },
+    "address": { "type": ["string", "null"] },
+    "chain": { "type": ["string", "null"] },
+    "block": { "type": ["integer", "null"] },
+    "generated": { "type": "string" },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "by_spender": { "type": "array", "items": { "$ref": "#/$defs/spenderGroup" } },
+    "summary": { "$ref": "#/$defs/summary" }
+  },
+  "$defs": {
+    "bigintString": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9]+$",
+      "description": "A non-negative integer kept as a string so no uint256 is rounded; null when absent."
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "rank", "kind", "token", "spender", "tokenid", "verdict", "triage", "at_risk", "incident"],
+      "properties": {
+        "id": { "type": "string" },
+        "rank": { "type": "integer", "minimum": 1 },
+        "kind": { "type": ["string", "null"] },
+        "token": { "type": ["string", "null"] },
+        "spender": { "type": ["string", "null"] },
+        "tokenid": { "type": ["integer", "null"] },
+        "verdict": { "type": "string" },
+        "triage": { "type": ["string", "null"] },
+        "at_risk": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["base_units", "decimals", "usd1e8"],
+          "properties": {
+            "base_units": { "$ref": "#/$defs/bigintString" },
+            "decimals": { "type": ["integer", "null"] },
+            "usd1e8": { "$ref": "#/$defs/bigintString" }
+          }
+        },
+        "incident": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["class", "ref"],
+          "properties": {
+            "class": { "type": "string" },
+            "ref": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "spenderGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spender", "findings", "vulnerable", "tokens", "worst_rank", "at_risk_usd1e8", "priced", "unpriced"],
+      "properties": {
+        "spender": { "type": "string" },
+        "findings": { "type": "integer", "minimum": 0 },
+        "vulnerable": { "type": "integer", "minimum": 0 },
+        "tokens": { "type": "integer", "minimum": 0 },
+        "worst_rank": { "type": "integer", "minimum": 1 },
+        "at_risk_usd1e8": { "$ref": "#/$defs/bigintString" },
+        "priced": { "type": "integer", "minimum": 0 },
+        "unpriced": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "vulnerable", "known_malicious", "mutable_risk", "undetermined", "at_risk_usd1e8_total", "at_risk_usd1e8_priced", "at_risk_usd1e8_unpriced"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "vulnerable": { "type": "integer", "minimum": 0 },
+        "known_malicious": { "type": "integer", "minimum": 0 },
+        "mutable_risk": { "type": "integer", "minimum": 0 },
+        "undetermined": { "type": "integer", "minimum": 0 },
+        "at_risk_usd1e8_total": { "$ref": "#/$defs/bigintString" },
+        "at_risk_usd1e8_priced": { "type": "integer", "minimum": 0 },
+        "at_risk_usd1e8_unpriced": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

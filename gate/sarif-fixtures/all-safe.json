@@ -1,0 +1,4 @@
+{"tool":"approval.locker","address":"0x2222222222222222222222222222222222222222","chain":"mainnet","block":21000000,"generated":"2026-12-09T00:00:00Z","findings":[
+ {"id":"s1","kind":"erc20","token":"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48","spender":"0x0000000000000000000000000000000000000000","tokenid":null,"verdict":"SAFE","triage":"unknown-exposure","at_risk":{"base_units":"0","decimals":6,"usd1e8":null},"incident":{"class":"erc20-allowance","ref":null}},
+ {"id":"s2","kind":"nft","token":"0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D","spender":"0x1E0049783F008A0085193E00003D00cd54003c71","tokenid":null,"verdict":"SAFE","triage":"legitimate","at_risk":{"base_units":"0","decimals":null,"usd1e8":null},"incident":{"class":"nft-setapprovalforall","ref":null}}
+],"summary":{"total":2,"vulnerable":0,"known_malicious":0,"mutable_risk":0}}
